@@ -142,56 +142,12 @@ export const StyledMainWrapper = styled(StyledBaseMainWrapper)`
       border-radius: 9px;
       background: color-mix(in srgb, var(--workspace-white) 68%, var(--workspace-card));
     }
-    .group-header .group-header-top {
-      display: grid;
-      grid-template-columns: 24px minmax(0, var(--group-name-width, 150px)) 32px 32px 32px;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-    .group-folder-icon {
-      width: 24px;
-      height: 24px;
-      font-size: 24px;
-      color: var(--workspace-muted);
-    }
-    .group-name-wrapper {
-      min-width: 0;
-      margin: 0 !important;
-    }
-    .group-name-wrapper .edit-input-wrapper {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 32px;
-      gap: 8px;
-      width: 100%;
-      max-width: none;
-    }
-    .group-name-wrapper .edit-input-wrapper input {
-      grid-column: 1/-1;
-      min-width: 0;
-    }
-    .group-name-wrapper .text-readonly {
-      font-size: 14px;
-      line-height: 24px;
-      font-weight: 600;
-      color: var(--workspace-text);
-    }
-    .group-name-wrapper .rename-button {
-      width: 32px;
-      height: 32px;
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      padding: 3px;
-    }
     .rename-button {
       color: var(--workspace-subtle);
       border-radius: 6px;
     }
     .group-lock-toggle,
-    .group-star-toggle,
-    .collection-group-toggle {
+    .group-star-toggle {
       display: grid;
       place-items: center;
       width: 32px;
@@ -218,28 +174,6 @@ export const StyledMainWrapper = styled(StyledBaseMainWrapper)`
     .group-star-toggle:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-    .group-info {
-      display: flex;
-      align-items: center;
-      min-width: 0;
-    }
-    .group-info .tab-count {
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      margin: 0 !important;
-      padding: 0;
-      color: var(--workspace-muted) !important;
-      background: var(--workspace-white);
-      border: 1px solid var(--workspace-line);
-      border-radius: 7px;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-    .group-create-time {
-      display: none;
     }
     .group-header-actions {
       display: flex;

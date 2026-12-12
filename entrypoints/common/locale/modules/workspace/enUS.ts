@@ -16,6 +16,9 @@ const messages = {
   'workspace.importModeHint':
     'Append keeps existing content; merge matches same-name groups; overwrite replaces the current list.',
   'workspace.openGroup': 'Open group',
+  'workspace.lockGroup': 'Lock',
+  'workspace.unlockGroup': 'Unlock',
+  'workspace.starGroup': 'Star',
   'workspace.popupSearchUnavailable':
     'Enable the opened tabs module in settings to search tabs here.',
   'workspace.importLocked':

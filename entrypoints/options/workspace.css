@@ -27,18 +27,31 @@
   src: url('/fonts/lexend/bold.woff2') format('woff2');
 }
 
-/* 仅调整列表与书签工作台的颜色和反馈，沿用原有尺寸与对齐。 */
-body:not([data-theme='dark']) .opendesign-app.home-page {
+/* 工作台和工具栏弹窗共用配色，保留原有尺寸与对齐。 */
+body:not([data-theme='dark']) .opendesign-app,
+body.popup-root-page:not([data-theme='dark']) {
   --shell-sidebar-bg: #f8f9fb;
   --shell-line: #e9edf1;
   --shell-work-bg: #fff;
+  --secondary-ground: #f8fafb;
   --secondary-soft: var(--shell-sidebar-bg);
   --secondary-line: var(--shell-line);
   --control-border: #e2e7ed;
   --secondary-control-line: var(--control-border);
-  --muted: #53636f;
+  --secondary-ink: #283740;
+  --secondary-muted: #53636f;
+  --muted: var(--secondary-muted);
   --subtle: #697987;
   --surface: #f2f5f8;
+}
+
+body[data-theme='dark'] .opendesign-app:not(.home-page),
+body.popup-root-page[data-theme='dark'] {
+  --secondary-paper: #29282e;
+  --secondary-ground: #232329;
+  --secondary-soft: #323139;
+  --secondary-line: #3c3b45;
+  --secondary-control-line: #555360;
 }
 
 .opendesign-app.home-page {
@@ -58,30 +71,239 @@ body[data-theme='dark'] .opendesign-app.home-page {
   --card-shadow: 0 4px 14px #0003;
 }
 
-/* 保留分组和计数的边框占位，鼠标或键盘进入时再强调当前组。 */
+/* 保留分组的边框占位，鼠标或键盘进入时再强调当前组。 */
 .opendesign-app.home-page :is(#workspace #groups, #bookmark-workspace) .group-heading {
   border-color: transparent;
   background: transparent;
   transition: background-color 140ms ease-out;
 }
 
-.home-page :is(#workspace, #bookmark-workspace) .group-count {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-
 .opendesign-app.home-page
   :is(#workspace #groups, #bookmark-workspace)
-  .group-heading:is(:hover, :focus-within) {
+  .group-heading:is(:hover, :has(:focus-visible)) {
   background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* 折叠箭头占用文件夹左侧的空隙，标题仍与卡片文字对齐。 */
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  :is(.group-collapse, .group-action-trigger) {
+  position: absolute;
+  inset-inline-start: var(--content-card-inset);
+  display: grid;
+  place-items: center;
+  width: var(--content-leading-size);
+  height: 32px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-identity .group-collapse {
+  inset-inline-start: calc(var(--content-card-inset) - 20px);
+  width: 20px;
+  color: var(--subtle);
 }
 
 .home-page
   :is(#workspace, #bookmark-workspace)
   .group-identity
-  .icon-btn:not(:disabled, .is-on):hover {
-  color: var(--purple-dark);
+  .group-action-trigger
+  .icon {
+  --od-icon-size: 22px;
+  min-width: 0;
+  color: inherit;
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-identity
+  :is(.group-collapse .icon, .group-star-mark, .group-lock-mark) {
+  --od-icon-size: 15px;
+  color: inherit;
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-collapse[aria-expanded='false']
+  .icon {
+  transform: none;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-identity .icon.group-lock-mark {
+  color: var(--purple);
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-identity .icon.group-star-mark {
+  color: #b38021;
+  fill: #edbe51;
+}
+
+/* 下方操作行与卡片同步展开，第一枚图标沿用标题文字的起点。 */
+.home-page .group-action-row {
+  position: relative;
+  height: 42px;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  color: var(--muted);
+  transition: height 210ms cubic-bezier(0.22, 0.75, 0.22, 1);
+}
+
+.home-page .group-action-strip {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-start: calc(var(--content-text-inset) - 10px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - var(--content-text-inset));
+  transition:
+    opacity 145ms ease-out 30ms,
+    transform 200ms cubic-bezier(0.22, 0.75, 0.22, 1);
+}
+
+.home-page .group-action-strip::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  inset-block-end: 50%;
+  width: 13px;
+  height: 23px;
+  border-inline-start: 1.5px solid var(--purple-line);
+  border-block-end: 1.5px solid var(--purple-line);
+  border-end-start-radius: 9px;
+}
+
+.home-page .group-action-row[data-expanded='false'] {
+  height: 0;
+  transition: height 160ms cubic-bezier(0.4, 0, 0.25, 1);
+}
+
+.home-page .group-action-row[data-expanded='false'] .group-action-strip {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 90ms ease-out,
+    transform 140ms ease-in;
+}
+
+@starting-style {
+  .home-page .group-action-row {
+    height: 0;
+  }
+  .home-page .group-action-strip {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.home-page #workspace .group-action-row .edit-input-wrapper,
+.home-page #bookmark-workspace .group-action-row .nicetab-btn-icon {
+  display: contents;
+}
+
+.home-page #workspace .group-action-row input {
+  width: 210px;
+  min-width: 0;
+  height: 32px;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-action-row .icon-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  width: auto;
+  min-width: 34px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  transform: none;
+  transition:
+    color 130ms ease-out,
+    box-shadow 130ms ease-out;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-action-row .icon {
+  --od-icon-size: 16px;
+  color: inherit;
+}
+
+.home-page .group-action-label {
+  display: none;
+}
+
+@container (min-width: 570px) {
+  .home-page .group-action-strip:not(:has(input)) .icon {
+    margin-inline-start: 10px;
+  }
+
+  .home-page .group-action-strip:not(:has(input)) .group-action-label {
+    display: inline;
+    white-space: nowrap;
+    margin-inline-end: 10px;
+  }
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-identity
+  :is(
+    .group-action-trigger[aria-expanded='true'],
+    .group-action-trigger:hover,
+    .group-collapse:hover
+  ) {
   background: var(--purple-soft);
+  color: var(--purple-dark);
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-action-trigger .group-folder-icon {
+  transition: fill 160ms ease-out;
+  fill: transparent;
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-action-trigger[aria-expanded='true']
+  .group-folder-icon {
+  fill: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-action-row
+  .icon-btn:enabled:is(
+    :hover,
+    :focus-visible,
+    .nicetab-dropdown-open,
+    [aria-pressed='true']
+  ) {
+  color: var(--purple-dark);
+  box-shadow: inset 0 0 0 18px var(--purple-soft);
+}
+
+.home-page #workspace .group-action-row .icon-btn.group-star-toggle[aria-pressed='true'] {
+  color: color-mix(in srgb, #b87800 55%, var(--text));
+  box-shadow: inset 0 0 0 18px color-mix(in srgb, #edb238 13%, transparent);
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-action-row
+  .icon-btn:enabled:active {
+  filter: brightness(0.9);
 }
 
 /* 用已加载的站点图标铺底，裁剪仅作用于底图，保留焦点环和拖放预览。 */
@@ -178,9 +400,137 @@ body[data-theme='dark'] .opendesign-app.home-page {
 }
 
 body.workbench-shell
-  .home-page
-  :is(#workspace, #bookmark-workspace)
-  .search-field:focus-within {
+  .opendesign-app
+  :is(#workspace, #bookmark-workspace, #admin-workspace)
+  .search-field:focus-within,
+body.workbench-shell
+  #admin-workspace
+  :is(.admin-field, .setting-control)
+  :is(select, textarea):focus {
   border-color: var(--purple-line);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 10%, transparent);
+}
+
+/* 搜索框包含图标，键盘焦点只标在外框上。 */
+@media (forced-colors: none) {
+  .opendesign-app #admin-workspace .search-field:has(input:focus-visible) {
+    border-color: var(--purple);
+  }
+
+  .opendesign-app #admin-workspace .search-field input:focus-visible {
+    outline: none;
+  }
+}
+
+/* 管理页用浅底区分摘要和内容，计数只作为辅助信息。 */
+.opendesign-app #admin-workspace.frozen-settings .admin-heading.settings-page-heading,
+.opendesign-app
+  #admin-workspace
+  :is(
+    .snapshot-summary,
+    .recycle-toolbar,
+    .transfer-grid .transfer-target,
+    .connection-summary
+  ) {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--purple-soft) 38%, var(--white)),
+    var(--secondary-ground)
+  );
+  border-color: transparent;
+}
+
+.opendesign-app
+  #admin-workspace.frozen-settings
+  .settings-module-intro
+  .settings-section-counter {
+  background: transparent;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.opendesign-app
+  #admin-workspace
+  :is(.admin-card, .settings-card, .snapshot-card, .recycle-group) {
+  color: var(--text);
+  box-shadow: var(--finish-shadow);
+  transition:
+    border-color 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+
+.opendesign-app
+  #admin-workspace
+  :is(.snapshot-card, .recycle-group):is(:hover, :focus-within),
+.opendesign-app #admin-workspace .sync-action-card:enabled:is(:hover, :focus-visible),
+body.popup-root-page #toolbar-popup-root .popup-tool:enabled:is(:hover, :focus-visible) {
+  border-color: var(--purple-line);
+  box-shadow: var(--finish-hover-shadow);
+}
+
+.opendesign-app #admin-workspace .recycle-group:has(.recycle-leading input:checked) {
+  background: color-mix(in srgb, var(--purple-soft) 45%, var(--white));
+  border-color: var(--purple-line);
+}
+
+.opendesign-app #admin-workspace .transfer-grid .nicetab-btn-link:enabled {
+  color: var(--purple);
+}
+
+.opendesign-app #admin-workspace .transfer-grid .nicetab-btn-link:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 提示当前操作所在的行，选中和禁用状态仍由组件控制。 */
+.opendesign-app #admin-workspace .setting-control-row,
+.opendesign-app #admin-workspace .import-mode-switch label > span,
+body.popup-root-page #toolbar-popup-root .popup-tab {
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.opendesign-app #admin-workspace .setting-control-row:is(:hover, :focus-within),
+body.popup-root-page
+  #toolbar-popup-root
+  .popup-tab:not(.active):is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.opendesign-app
+  #admin-workspace
+  .import-mode-switch
+  label:hover
+  input:not(:checked)
+  + span {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
+
+.opendesign-app #admin-workspace .import-mode-switch input:focus-visible + span {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+
+body.popup-root-page
+  #toolbar-popup-root
+  .popup-icon-button.row-remove:enabled:is(:hover, :focus-visible) {
+  background: var(--secondary-danger-bg);
+  border-color: transparent;
+  color: var(--secondary-danger);
+}
+
+body
+  :is(#admin-workspace, #toolbar-popup-root)
+  :is(
+    .button,
+    .nicetab-btn-primary,
+    .admin-side-link,
+    .sync-action-card,
+    .popup-tool,
+    .popup-icon-button
+  ):enabled:active {
+  filter: brightness(0.93);
+  transition-duration: 60ms;
 }

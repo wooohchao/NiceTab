@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import type { ContextType, PropsWithChildren } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -103,19 +103,86 @@ it('卡片菜单中的复制不会通过弹层冒泡打开标签', async () => {
 });
 it('分组菜单操作不会冒泡打开分组', async () => {
   const { container, onRestore, onChange } = mount();
-  fireEvent.click(container.querySelector('.group-identity button[aria-label="More"]')!);
+  fireEvent.click(screen.getByRole('button', { name: 'Actions: My group' }));
+  fireEvent.click(
+    container.querySelector('.group-action-row button[aria-label="More"]')!,
+  );
   fireEvent.click(await screen.findByRole('menuitem', { name: /Lock/ }));
   expect(onChange).toHaveBeenCalledWith({ isLocked: true });
   expect(onRestore).not.toHaveBeenCalled();
 });
 
-it('分组操作集中在左侧，不再留下右侧按钮或选择框', () => {
-  const { container } = mount();
+it('文件夹只切换标题下的操作行，组名和卡片保留原操作', async () => {
+  const { container, onRestore } = mount({ isStarred: true });
+  const folder = screen.getByRole('button', { name: 'Actions: My group' });
   expect(container.querySelector('.group-header-actions')).toBeNull();
-  const identity = container.querySelector('.group-identity')!;
-  expect(identity.querySelector('button[aria-label="More"]')).not.toBeNull();
-  expect(identity.querySelector('.group-collapse')).not.toBeNull();
-  expect(identity.querySelector('input')).toBeNull();
+  expect(container.querySelector('.group-count')).toBeNull();
+  expect(container.querySelector('.group-star-mark')).not.toBeNull();
+  expect(container.querySelector('.group-identity input')).toBeNull();
+  expect(container.querySelector('.group-action-row')).toBeNull();
+  fireEvent.click(folder);
+  expect(folder.getAttribute('aria-expanded')).toBe('true');
+  const actions = container.querySelector('.group-heading + .group-action-row')!;
+  expect(actions.id).toBe(folder.getAttribute('aria-controls'));
+  expect(actions.querySelector('.group-star-toggle')?.getAttribute('aria-pressed')).toBe(
+    'true',
+  );
+  expect(await screen.findByRole('link', { name: 'Example page' })).toBeTruthy();
+  fireEvent.click(folder);
+  expect(container.querySelector('.group-action-row')).toBeNull();
+  expect(onRestore).not.toHaveBeenCalled();
+  expect(openSaved).not.toHaveBeenCalled();
+});
+
+it('点击另一组文件夹时只显示新操作行，点击外部收起', () => {
+  const first = mount();
+  const second = mount({ groupId: 'group-2', groupName: 'Second' });
+  const a = screen.getByRole('button', { name: 'Actions: My group' });
+  const b = screen.getByRole('button', { name: 'Actions: Second' });
+  fireEvent.click(a);
+  fireEvent.click(b);
+  expect(a.getAttribute('aria-expanded')).toBe('false');
+  expect(b.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(document.body);
+  expect(b.getAttribute('aria-expanded')).toBe('false');
+  expect(first.onRestore).not.toHaveBeenCalled();
+  expect(second.onRestore).not.toHaveBeenCalled();
+});
+
+it('收起时禁用操作行，快速重新展开不会被上次过渡移除', () => {
+  const { container, onRestore } = mount();
+  const folder = screen.getByRole('button', { name: 'Actions: My group' });
+  fireEvent.click(folder);
+  const row = container.querySelector<HTMLElement>('.group-action-row')!;
+  const transition = new EventTarget();
+  Object.defineProperty(row, 'getAnimations', { value: () => [transition] });
+  fireEvent.click(folder);
+  expect(row.inert).toBe(true);
+  fireEvent.click(folder);
+  act(() => {
+    transition.dispatchEvent(new Event('cancel'));
+  });
+  expect(row.inert).toBe(false);
+  expect(folder.getAttribute('aria-expanded')).toBe('true');
+  expect(container.querySelector('.group-action-row')).toBe(row);
+  fireEvent.click(folder);
+  act(() => {
+    transition.dispatchEvent(new Event('finish'));
+  });
+  expect(container.querySelector('.group-action-row')).toBeNull();
+  expect(onRestore).not.toHaveBeenCalled();
+});
+
+it('操作行内修改组名只提交一次，不打开整组', () => {
+  const { container, onChange, onRestore } = mount();
+  fireEvent.click(container.querySelector('.group-action-trigger')!);
+  fireEvent.click(container.querySelector('.group-rename')!);
+  const input = screen.getByRole('textbox', { name: 'Edit' });
+  fireEvent.change(input, { target: { value: 'Project' } });
+  fireEvent.blur(input);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenCalledWith({ groupName: 'Project' });
+  expect(onRestore).not.toHaveBeenCalled();
 });
 
 it('删除控件沿用删除流程，不打开标签', async () => {
@@ -125,7 +192,7 @@ it('删除控件沿用删除流程，不打开标签', async () => {
   fireEvent.click(await screen.findByRole('menuitem', { name: /Remove/ }));
   expect(openSaved).not.toHaveBeenCalled();
 });
-it.each(['.group-heading', '.group-identity', '.group-count', '.group-toggle'])(
+it.each(['.group-heading', '.group-identity', '.group-toggle'])(
   '点击分组 %s 打开一次，右侧不再显示打开按钮',
   async selector => {
     const { container, onRestore } = mount();
@@ -140,6 +207,7 @@ it('折叠、锁定、选择操作不误打开分组', async () => {
   expect(container.querySelector('.group-collapse')?.getAttribute('aria-expanded')).toBe(
     'false',
   );
+  fireEvent.click(container.querySelector('.group-action-trigger')!);
   fireEvent.click(container.querySelector('.group-lock-toggle')!);
   expect(onChange).toHaveBeenCalledWith({ isLocked: true });
   expect(container.querySelector('.group-checkbox input')).toBeNull();

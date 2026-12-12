@@ -49,6 +49,7 @@ import {
 import useBookmarks from './useBookmarks';
 import { BookmarksLayout } from './Bookmarks.styled';
 import ViewSwitcher from '../components/ViewSwitcher';
+import GroupHeading from '../components/GroupHeading';
 import WorkbenchIcon from '../components/WorkbenchIcon';
 import CardDropGrid from '../components/CardDropGrid';
 import WorkbenchPageTitle from '../components/WorkbenchPageTitle';
@@ -623,115 +624,100 @@ export default function BookmarksPage() {
                         group =>
                           group.folder && (
                             <section className="bookmark-section" key={group.folder.id}>
-                              <div
-                                className="bookmark-group-heading group-heading"
-                                onClick={event => {
-                                  if (
-                                    event.defaultPrevented ||
-                                    !event.currentTarget.contains(event.target as Node) ||
-                                    (event.target as Element).closest(
-                                      'button, input, label, a',
-                                    ) ||
-                                    !group.items.length
-                                  )
-                                    return;
-                                  openNodes(group.items);
-                                }}
+                              <GroupHeading
+                                className="bookmark-group-heading"
+                                name={folderLabel(group.folder)}
+                                locked={isBookmarkLocked(model, group.folder.id)}
+                                collapsed={collapsedFolders.has(group.folder.id)}
+                                onToggle={() =>
+                                  setCollapsedFolders(previous => {
+                                    const next = new Set(previous);
+                                    if (next.has(group.folder!.id))
+                                      next.delete(group.folder!.id);
+                                    else next.add(group.folder!.id);
+                                    return next;
+                                  })
+                                }
+                                onOpen={
+                                  group.items.length
+                                    ? () => openNodes(group.items)
+                                    : undefined
+                                }
                               >
-                                <div className="bookmark-group-label group-identity">
-                                  <button
-                                    type="button"
-                                    className="group-toggle bookmark-group-open"
-                                    aria-label={`${$fmt('workspace.openGroup')} ${folderLabel(group.folder)}`}
-                                    disabled={!group.items.length}
-                                    onClick={() => openNodes(group.items)}
-                                  >
-                                    <WorkbenchIcon name="folder" />
-                                    <h2 title={folderLabel(group.folder)}>
-                                      {folderLabel(group.folder)}
-                                    </h2>
-                                  </button>
-                                  <Button
-                                    className="icon-btn"
-                                    type="text"
-                                    icon={<WorkbenchIcon name="edit" />}
-                                    title={$fmt('bookmarks.edit')}
-                                    aria-label={`${$fmt('bookmarks.edit')}: ${folderLabel(group.folder)}`}
-                                    disabled={
-                                      busy || !canEditBookmark(model, group.folder)
-                                    }
-                                    onClick={() => edit('folder', group.folder)}
-                                  />
-                                  <Button
-                                    className="icon-btn"
-                                    type="text"
-                                    icon={
-                                      model.ownLocks?.has(group.folder.id) ? (
-                                        <WorkbenchIcon name="lock" />
-                                      ) : (
-                                        <WorkbenchIcon name="unlock" />
-                                      )
-                                    }
-                                    title={$fmt(
-                                      model.ownLocks?.has(group.folder.id)
-                                        ? 'bookmarks.unlockFolder'
-                                        : 'bookmarks.lockFolder',
-                                    )}
-                                    aria-label={`${$fmt(model.ownLocks?.has(group.folder.id) ? 'bookmarks.unlockFolder' : 'bookmarks.lockFolder')}: ${folderLabel(group.folder)}`}
-                                    disabled={
-                                      busy ||
-                                      model.readOnly.has(group.folder.id) ||
-                                      bookmarkPath(model, group.folder.id)
-                                        .slice(0, -1)
-                                        .some(parent => model.ownLocks?.has(parent.id))
-                                    }
-                                    onClick={() =>
-                                      act(() =>
-                                        setBookmarkFolderLocked(
-                                          group.folder!.id,
-                                          !model.ownLocks?.has(group.folder!.id),
-                                        ),
-                                      )
-                                    }
-                                  />
-                                  <ActionDropdown
-                                    className="icon-btn"
-                                    label={`${$fmt('common.more')}: ${folderLabel(group.folder)}`}
-                                    disabled={busy}
-                                    items={[
-                                      ...openModeItems($fmt, mode =>
-                                        openNodes(group.items, mode),
-                                      ).map(item => ({
-                                        ...item,
-                                        disabled: !group.items.length,
-                                      })),
-                                      ...nodeMenuItems(group.folder),
-                                    ]}
-                                  >
-                                    <WorkbenchIcon name="more" />
-                                  </ActionDropdown>
-                                  <button
-                                    type="button"
-                                    className="icon-btn group-collapse"
-                                    aria-expanded={!collapsedFolders.has(group.folder.id)}
-                                    aria-label={`${$fmt(collapsedFolders.has(group.folder.id) ? 'common.expand' : 'common.collapse')} ${folderLabel(group.folder)}`}
-                                    onClick={() =>
-                                      setCollapsedFolders(previous => {
-                                        const next = new Set(previous);
-                                        if (next.has(group.folder!.id))
-                                          next.delete(group.folder!.id);
-                                        else next.add(group.folder!.id);
-                                        return next;
-                                      })
-                                    }
-                                  >
-                                    <WorkbenchIcon name="chevron" />
-                                  </button>
-                                  <span className="group-count">
-                                    {group.items.length}
+                                <Button
+                                  className="icon-btn"
+                                  type="text"
+                                  icon={<WorkbenchIcon name="edit" />}
+                                  title={$fmt('bookmarks.edit')}
+                                  aria-label={`${$fmt('bookmarks.edit')}: ${folderLabel(group.folder)}`}
+                                  disabled={busy || !canEditBookmark(model, group.folder)}
+                                  onClick={() => edit('folder', group.folder)}
+                                >
+                                  <span className="group-action-label">
+                                    {$fmt('bookmarks.edit')}
                                   </span>
-                                </div>
-                              </div>
+                                </Button>
+                                <Button
+                                  className="icon-btn"
+                                  type="text"
+                                  icon={
+                                    model.ownLocks?.has(group.folder.id) ? (
+                                      <WorkbenchIcon name="lock" />
+                                    ) : (
+                                      <WorkbenchIcon name="unlock" />
+                                    )
+                                  }
+                                  aria-pressed={!!model.ownLocks?.has(group.folder.id)}
+                                  title={$fmt(
+                                    model.ownLocks?.has(group.folder.id)
+                                      ? 'bookmarks.unlockFolder'
+                                      : 'bookmarks.lockFolder',
+                                  )}
+                                  aria-label={`${$fmt(model.ownLocks?.has(group.folder.id) ? 'bookmarks.unlockFolder' : 'bookmarks.lockFolder')}: ${folderLabel(group.folder)}`}
+                                  disabled={
+                                    busy ||
+                                    model.readOnly.has(group.folder.id) ||
+                                    bookmarkPath(model, group.folder.id)
+                                      .slice(0, -1)
+                                      .some(parent => model.ownLocks?.has(parent.id))
+                                  }
+                                  onClick={() =>
+                                    act(() =>
+                                      setBookmarkFolderLocked(
+                                        group.folder!.id,
+                                        !model.ownLocks?.has(group.folder!.id),
+                                      ),
+                                    )
+                                  }
+                                >
+                                  <span className="group-action-label">
+                                    {$fmt(
+                                      model.ownLocks?.has(group.folder.id)
+                                        ? 'workspace.unlockGroup'
+                                        : 'workspace.lockGroup',
+                                    )}
+                                  </span>
+                                </Button>
+                                <ActionDropdown
+                                  className="icon-btn"
+                                  label={`${$fmt('common.more')}: ${folderLabel(group.folder)}`}
+                                  disabled={busy}
+                                  items={[
+                                    ...openModeItems($fmt, mode =>
+                                      openNodes(group.items, mode),
+                                    ).map(item => ({
+                                      ...item,
+                                      disabled: !group.items.length,
+                                    })),
+                                    ...nodeMenuItems(group.folder),
+                                  ]}
+                                >
+                                  <WorkbenchIcon name="more" />
+                                  <span className="group-action-label">
+                                    {$fmt('common.more')}
+                                  </span>
+                                </ActionDropdown>
+                              </GroupHeading>
                               {!collapsedFolders.has(group.folder.id) && (
                                 <CardDropGrid<BookmarkDragData>
                                   dndKey={bookmarkDndKey}

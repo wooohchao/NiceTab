@@ -17,6 +17,9 @@ const messages = {
   'workspace.importModeHint':
     'Добавление сохраняет данные; объединение сопоставляет одноимённые группы; замена перезаписывает текущий список.',
   'workspace.openGroup': 'Открыть группу',
+  'workspace.lockGroup': 'Заблокировать',
+  'workspace.unlockGroup': 'Разблокировать',
+  'workspace.starGroup': 'В избранное',
   'workspace.popupSearchUnavailable':
     'Для поиска включите модуль открытых вкладок в настройках.',
   'workspace.importLocked':

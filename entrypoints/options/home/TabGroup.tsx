@@ -34,6 +34,7 @@ import {
 } from '~/entrypoints/common/components/ActionBtnList';
 
 import EditInput from '../components/EditInput';
+import GroupHeading from '../components/GroupHeading';
 import WorkbenchIcon from '../components/WorkbenchIcon';
 import CardDropGrid from '../components/CardDropGrid';
 
@@ -43,7 +44,6 @@ import TabListItem, { type QuickSelectFunc } from './TabListItem';
 import {
   StyledGroupWrapper,
   StyledGroupStickyHeader,
-  StyledGroupHeader,
   StyledTabListWrapper,
 } from './TabGroup.styled';
 import type {
@@ -535,121 +535,79 @@ function TabGroup({
           className="group-sticky-header"
           $bgColor={token.colorBgContainer}
         >
-          <StyledGroupHeader
-            className="group-header group-heading select-none"
-            onClick={event => {
-              if (
-                event.defaultPrevented ||
-                !event.currentTarget.contains(event.target as Node) ||
-                (event.target as Element).closest('button, input, label, a') ||
-                !openOption ||
-                openOption.disabled
-              )
-                return;
-              onRestore?.();
-            }}
+          <GroupHeading
+            className="group-header select-none"
+            name={groupName || UNNAMED_GROUP}
+            locked={isLocked}
+            starred={isStarred}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed(value => !value)}
+            onOpen={openOption && !openOption.disabled ? () => onRestore?.() : undefined}
           >
-            <div className="group-header-top group-identity">
-              <div className="group-name-wrapper">
-                <EditInput
-                  value={groupName || UNNAMED_GROUP}
-                  renameIcon={<WorkbenchIcon name="edit" />}
-                  renameClassName="icon-btn group-rename"
-                  renderReadonly={value => (
-                    <button
-                      type="button"
-                      className="group-toggle"
-                      aria-label={`${$fmt('workspace.openGroup')} ${groupName || UNNAMED_GROUP}`}
-                      disabled={!openOption || openOption.disabled}
-                      onClick={() => onRestore?.()}
-                      title={value}
-                    >
-                      <WorkbenchIcon name="folder" className="group-folder-icon" />
-                      <h2 className="text-readonly">{value}</h2>
-                    </button>
-                  )}
-                  disabled={
-                    !allowGroupActions.includes('rename') || tagLocked || isLocked
-                  }
-                  maxWidth={360}
-                  fontSize={18}
-                  iconSize={16}
-                  height={30}
-                  onValueChange={value =>
-                    onChange?.({ groupName: value || UNNAMED_GROUP })
-                  }
-                ></EditInput>
-              </div>
-              <button
-                type="button"
-                className={`icon-btn group-quick-toggle group-lock-toggle ${isLocked ? 'is-on' : ''}`}
-                aria-pressed={!!isLocked}
-                disabled={tagLocked || !allowGroupActions.includes('lock')}
-                title={$fmt(isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock')}
-                aria-label={$fmt(
-                  isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock',
-                )}
-                onClick={() => handleGroupAction('lock', groupId)}
+            <EditInput
+              value={groupName || UNNAMED_GROUP}
+              renameIcon={
+                <>
+                  <WorkbenchIcon name="edit" />
+                  <span className="group-action-label">{$fmt('common.edit')}</span>
+                </>
+              }
+              renameClassName="icon-btn group-rename"
+              renderReadonly={() => null}
+              aria-label={$fmt('common.edit')}
+              disabled={!allowGroupActions.includes('rename') || tagLocked || isLocked}
+              onValueChange={value => onChange?.({ groupName: value || UNNAMED_GROUP })}
+            />
+            <button
+              type="button"
+              className={`icon-btn group-quick-toggle group-lock-toggle ${isLocked ? 'is-on' : ''}`}
+              aria-pressed={!!isLocked}
+              disabled={tagLocked || !allowGroupActions.includes('lock')}
+              title={$fmt(isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock')}
+              aria-label={$fmt(isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock')}
+              onClick={() => handleGroupAction('lock', groupId)}
+            >
+              {isLocked ? <WorkbenchIcon name="lock" /> : <WorkbenchIcon name="unlock" />}
+              <span className="group-action-label">
+                {$fmt(isLocked ? 'workspace.unlockGroup' : 'workspace.lockGroup')}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`icon-btn group-quick-toggle group-star-toggle ${isStarred ? 'is-on' : ''}`}
+              aria-pressed={!!isStarred}
+              disabled={tagLocked || !allowGroupActions.includes('star')}
+              title={$fmt(isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star')}
+              aria-label={$fmt(isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star')}
+              onClick={() => handleGroupAction('star', groupId)}
+            >
+              <WorkbenchIcon name="star" />
+              <span className="group-action-label">
+                {$fmt(isStarred ? 'common.starred' : 'workspace.starGroup')}
+              </span>
+            </button>
+            {(moreGroupOptions.length > 0 || selectedTabIds.length > 0) && (
+              <ActionDropdown
+                className="icon-btn"
+                items={
+                  selectedTabIds.length
+                    ? [
+                        {
+                          key: 'selected',
+                          label: `${$fmt('common.select')} (${selectedTabIds.length})`,
+                          children: toMenuItems(selectedTabsActions),
+                        },
+                        ...moreGroupOptions,
+                      ]
+                    : moreGroupOptions
+                }
+                label={$fmt('common.more')}
               >
-                {isLocked ? (
-                  <WorkbenchIcon name="lock" />
-                ) : (
-                  <WorkbenchIcon name="unlock" />
-                )}
-              </button>
-              <button
-                type="button"
-                className={`icon-btn group-quick-toggle group-star-toggle ${isStarred ? 'is-on' : ''}`}
-                aria-pressed={!!isStarred}
-                disabled={tagLocked || !allowGroupActions.includes('star')}
-                title={$fmt(isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star')}
-                aria-label={$fmt(
-                  isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star',
-                )}
-                onClick={() => handleGroupAction('star', groupId)}
-              >
-                {isStarred ? (
-                  <WorkbenchIcon name="star" />
-                ) : (
-                  <WorkbenchIcon name="star" />
-                )}
-              </button>
-              {(moreGroupOptions.length > 0 || selectedTabIds.length > 0) && (
-                <ActionDropdown
-                  className="icon-btn"
-                  items={
-                    selectedTabIds.length
-                      ? [
-                          {
-                            key: 'selected',
-                            label: `${$fmt('common.select')} (${selectedTabIds.length})`,
-                            children: toMenuItems(selectedTabsActions),
-                          },
-                          ...moreGroupOptions,
-                        ]
-                      : moreGroupOptions
-                  }
-                  label={$fmt('common.more')}
-                >
-                  <WorkbenchIcon name="more" />
-                </ActionDropdown>
-              )}
-              <button
-                type="button"
-                className="icon-btn collection-group-toggle group-collapse"
-                aria-expanded={!collapsed}
-                aria-label={`${$fmt(collapsed ? 'common.expand' : 'common.collapse')} ${groupName}`}
-                onClick={() => setCollapsed(value => !value)}
-              >
-                <WorkbenchIcon name="chevron" />
-              </button>
-
-              <div className="group-info">
-                <span className="tab-count group-count">{tabList?.length || 0}</span>
-                <span className="group-create-time">{createTime || ''}</span>
-              </div>
-            </div>
-          </StyledGroupHeader>
+                <WorkbenchIcon name="more" />
+                <span className="group-action-label">{$fmt('common.more')}</span>
+              </ActionDropdown>
+            )}
+          </GroupHeading>
         </StyledGroupStickyHeader>
 
         {/* tab 列表 */}

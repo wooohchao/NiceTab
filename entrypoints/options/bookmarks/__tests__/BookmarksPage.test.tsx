@@ -185,6 +185,9 @@ it('锁定空目录仍可进入并解自身锁，新增被禁用且不丢目录'
     </IntlProvider>,
   );
   fireEvent.click(screen.getByText('Empty locked folder'));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Actions: Empty locked folder' }),
+  );
   const unlock = await screen.findByRole('button', {
     name: 'Unlock folder: Empty locked folder',
   });
@@ -320,10 +323,16 @@ it('书签分组整行打开本组链接，折叠和菜单不打开链接', asyn
   fireEvent.click(group.querySelector('.group-collapse')!);
   expect(view.container.querySelector('.bookmark-card')).toBeNull();
   expect(openSaved).not.toHaveBeenCalled();
-  expect(
-    group.querySelector('.group-identity button[aria-label^="More"]'),
-  ).not.toBeNull();
-  fireEvent.click(group.querySelector('button[aria-label^="More"]')!);
+  expect(group.querySelector('.group-count')).toBeNull();
+  expect(view.container.querySelector('.group-action-row')).toBeNull();
+  const trigger = group.querySelector('.group-action-trigger')!;
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  expect(view.container.querySelector('.bookmark-card')).toBeNull();
+  const row = view.container.querySelector(
+    '.bookmark-group-heading + .group-action-row',
+  )!;
+  fireEvent.click(row.querySelector('button[aria-label^="More"]')!);
   expect(await screen.findByRole('menu')).toBeTruthy();
   expect(openSaved).not.toHaveBeenCalled();
 });

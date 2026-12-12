@@ -8,6 +8,12 @@ For the most detailed and up-to-date release notes, see [GitHub Releases](https:
 
 ## Unreleased (local development build)
 
+- Group actions expand and collapse smoothly alongside the cards. Wide views include button labels, while narrow views keep the icons. Reduced motion skips the transition.
+
+- Click the folder icon in saved tabs and bookmarks to toggle a row of actions below the group heading. Headings no longer show counts. Clicking the group name still opens the group.
+
+- Updated colors and interaction feedback across snapshots, import/export, the recycle bin, sync, settings, and the toolbar popup.
+
 - Saved tabs and bookmarks now use 48px single-line grid cards with a site icon and title. Untitled cards keep their address visible. List view still shows addresses.
 
 - Saved tabs and bookmarks now use soft card tints from site icons, lighter group borders, and consistent hover, press, and keyboard focus feedback. Layout, button positions, and actions are unchanged.

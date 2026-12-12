@@ -13,6 +13,9 @@ const messages = {
   'workspace.importModeHint':
     '新增保留現有內容；合併會比對同名群組；覆寫會取代目前清單。',
   'workspace.openGroup': '開啟群組',
+  'workspace.lockGroup': '鎖定',
+  'workspace.unlockGroup': '解鎖',
+  'workspace.starGroup': '加星號',
   'workspace.popupSearchUnavailable':
     '請先在設定中開啟「已開啟分頁」模組，再使用彈出面板搜尋。',
   'workspace.importLocked': '目前清單有鎖定的分類或群組，請先解鎖再覆寫匯入。',

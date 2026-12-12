@@ -60,12 +60,6 @@ body.workbench-shell > #root { grid-row: 1 / -1; min-height: 0; height: 100%; }
 .opendesign-app #workspace .workspace-heading .nicetab-btn { gap: 0; }
 .opendesign-app #workspace .group-sticky-header { display: contents; }
 
-.opendesign-app #workspace .group-name-wrapper { display: contents; }
-.opendesign-app #workspace .group-name-wrapper > .edit-input-wrapper { display: contents; }
-.opendesign-app #workspace .group-name-wrapper .text-readonly { font: inherit; font-weight: 600; line-height: var(--ui-small-control); color: inherit; }
-.opendesign-app #workspace .group-name-wrapper .rename-button { display: grid; place-items: center; width: var(--ui-small-control); height: var(--ui-small-control); padding: var(--s1); color: var(--subtle); }
-.opendesign-app #workspace .group-info { display: contents; }
-.opendesign-app #workspace .group-create-time { display: none; }
 .opendesign-app #workspace .group-header-actions { margin-left: auto; }
 .opendesign-app #workspace .group-header-actions > button:first-of-type { display: inline-flex; align-items: center; gap: var(--s1); }
 .opendesign-app #workspace .group-header-actions .selected-count-text { display: none; }
@@ -370,29 +364,15 @@ body.workbench-shell #workspace .workspace-heading .collection-back { justify-se
 .opendesign-app #bookmark-workspace .bookmark-more:hover { color: var(--purple-dark); background: var(--purple-soft); }
 .opendesign-app :is(#workspace, #bookmark-workspace) .group-heading { cursor: pointer; }
 .opendesign-app :is(#workspace, #bookmark-workspace) .group-identity {
-  display: grid;
-  grid-template-columns: minmax(0, 160px) repeat(5, 32px) 32px;
+  display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  flex: 1;
 }
-.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .icon-btn,
-.opendesign-app #workspace .group-name-wrapper .rename-button {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  margin: 0;
-  padding: 6px;
-  color: var(--subtle);
-}
-.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity .icon-btn > .icon { width: 20px; height: 20px; }
-.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .group-count { flex: none; }
-.opendesign-app #bookmark-workspace .bookmark-group-label h2 { flex: 0 1 auto; max-width: 180px; text-align: left; }
-.opendesign-app :is(#workspace, #bookmark-workspace) .group-collapse[aria-expanded="false"] .icon { rotate: -90deg; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .group-toggle { min-width: 0; height: 32px; padding: 0; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-toggle h2 { line-height: 24px; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-action-row button:focus-visible,
 .opendesign-app :is(#workspace, #bookmark-workspace) .group-identity button:focus-visible,
 .opendesign-app :is(#workspace .tab-card-actions, #bookmark-workspace .bookmark-row) button:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
 body.workbench-shell .workbench-action-menu .nicetab-dropdown-menu { padding: 6px; border: 1px solid var(--control-border); border-radius: 10px; max-height: min(70vh, 480px); overflow-y: auto; }
@@ -406,11 +386,6 @@ body.workbench-shell .workbench-action-menu :is(.nicetab-dropdown-menu-item-icon
   .opendesign-app #bookmark-workspace .bookmark-row > .bookmark-more { width: 32px; min-width: 32px; height: 32px; }
 }
 
-.opendesign-app #bookmark-workspace .group-identity { grid-template-columns: minmax(0, 160px) repeat(4, 32px) 32px; }
-.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .group-toggle { width: 100%; min-width: 0; }
-.opendesign-app #bookmark-workspace .bookmark-group-open { display: grid; grid-template-columns: var(--content-leading-size) minmax(0, 1fr); gap: var(--content-leading-gap); align-items: center; padding: 0; text-align: left; }
-.opendesign-app #bookmark-workspace .bookmark-group-open > .icon { justify-self: center; width: 24px; height: 24px; }
-.opendesign-app #bookmark-workspace .bookmark-group-open > h2 { width: 100%; max-width: none; }
 body.workbench-shell .opendesign-app #bookmark-workspace {
   --content-leading-size: 32px;
   --content-text-inset: calc(1px + var(--content-card-inset) + var(--content-leading-size) + var(--content-leading-gap));
@@ -419,15 +394,8 @@ body.workbench-shell .opendesign-app #bookmark-workspace {
 .opendesign-app #bookmark-workspace .bookmark-card .bookmark-link { grid-template-columns: 32px minmax(0, 1fr); min-height: 0; padding-block: 0; }
 .opendesign-app #bookmark-workspace .bookmark-card .site-name { font-size: 13px; line-height: 20px; font-weight: 600; }
 .opendesign-app #bookmark-workspace .bookmark-card .site-domain { line-height: 18px; margin-top: 0; }
-body.workbench-shell .opendesign-app :is(#workspace, #bookmark-workspace) .group-identity .icon-btn { padding: 0; justify-content: center; }
-.opendesign-app #bookmark-workspace .group-heading .nicetab-btn-icon { display: contents; }
-body.workbench-shell .opendesign-app #bookmark-workspace .group-heading .icon { --od-icon-size: 24px; width: 24px; height: 24px; display: block; }
 .opendesign-app #bookmark-workspace .bookmark-group-heading { position: relative; }
 .opendesign-app #bookmark-workspace .group-identity { height: 32px; padding-inline-start: calc(var(--content-leading-size) + var(--content-leading-gap)); }
-.opendesign-app #bookmark-workspace .bookmark-group-open { display: block; }
-.opendesign-app #bookmark-workspace .bookmark-group-open > .icon { position: absolute; left: calc(var(--content-card-inset) + (var(--content-leading-size) - 24px) / 2); top: 50%; transform: translateY(-50%); }
-
-
 /* Sync and settings use the workbench's shared rows and control spacing. */
 .opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-side-link { gap: 12px; }
 .opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-side-link > .icon { --od-icon-size: 20px; width: 20px; height: 20px; flex: none; }

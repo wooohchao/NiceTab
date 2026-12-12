@@ -12,6 +12,9 @@ const messages = {
   'workspace.localFileImport': '从本地文件导入',
   'workspace.importModeHint': '新增保留已有内容；合并匹配同名分组；覆盖会替换当前列表。',
   'workspace.openGroup': '打开分组',
+  'workspace.lockGroup': '锁定',
+  'workspace.unlockGroup': '解锁',
+  'workspace.starGroup': '星标',
   'workspace.popupSearchUnavailable':
     '请先在设置中开启“已打开标签页”模块，再使用弹窗搜索。',
   'workspace.importLocked': '当前列表有锁定分类或标签组，请先在列表页解锁后再覆盖导入。',

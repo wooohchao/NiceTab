@@ -1,4 +1,4 @@
-import { memo, useMemo, useContext, useLayoutEffect } from 'react';
+import { memo, useMemo, useContext } from 'react';
 import { Button, Empty, Input, Dropdown } from 'antd';
 import { PlusSquareFilled } from '@ant-design/icons';
 import ViewSwitcher from '../components/ViewSwitcher';
@@ -159,36 +159,6 @@ export default function TabGroupList({
   useEffect(() => {
     setScrollParent(document.getElementById('main') || undefined);
   }, []);
-  const listRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = listRef.current;
-    if (!element) return;
-    const updateNameWidth = () => {
-      const title = element.querySelector('.group-name-wrapper .text-readonly');
-      if (!title) return;
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d');
-      if (!context) return;
-      context.font = getComputedStyle(title).font;
-      const longest = Math.max(
-        ...groups.map(group => context.measureText(group.title || '').width),
-      );
-      // All group headers share the widest name column, capped by the available panel width.
-      const available =
-        element.clientWidth -
-        parseFloat(getComputedStyle(element).paddingLeft) -
-        parseFloat(getComputedStyle(element).paddingRight);
-      element.style.setProperty(
-        '--group-name-width',
-        `${Math.ceil(Math.min(Math.max(longest + 40, 136), available * 0.4, 360))}px`,
-      );
-    };
-    updateNameWidth();
-    const observer = new ResizeObserver(updateNameWidth);
-    observer.observe(element);
-    void document.fonts.ready.then(updateNameWidth);
-    return () => observer.disconnect();
-  }, [groups]);
   const selectedTabGroupRef = useRef<HTMLDivElement>(null);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
 
@@ -248,7 +218,6 @@ export default function TabGroupList({
 
   return (
     <StyledGroupList
-      ref={listRef}
       className={`main-content-wrapper main-inner collection-${view}-view`}
     >
       {/* {virtual && (
