@@ -1,0 +1,567 @@
+/* React and browser-service adapters only. Visual rules live in the unchanged source sheets. */
+body.workbench-shell > #root { grid-row: 1 / -1; min-height: 0; height: 100%; }
+.opendesign-app {
+  font: inherit; color: inherit;
+  --workspace-accent: var(--purple); --workspace-button-fill: var(--secondary-accent);
+  --workspace-accent-ink: var(--purple-dark); --workspace-text: var(--text);
+  --workspace-muted: var(--muted); --workspace-subtle: var(--subtle);
+  --workspace-line: var(--line); --workspace-control-line: var(--control-border);
+  --workspace-frame: var(--shell-sidebar-bg); --workspace-canvas: var(--canvas);
+  --workspace-white: var(--white); --workspace-soft: var(--purple-soft);
+  --workspace-selected-line: var(--purple-line); --workspace-card: var(--surface);
+  --workspace-footer: var(--footer-height); --workspace-top: var(--topbar);
+  --workspace-sidebar-width: var(--left); --workspace-rail: var(--shell-rail);
+}
+.opendesign-app > .main-content { display: contents; }
+.opendesign-app .top-actions > .nicetab-space-item { display: contents; }
+.opendesign-app .top-actions { display: flex; }
+.opendesign-app :is(.header-version,.header-theme,.header-github,.workspace-status,.header-theme-type,.header-language,.float-button-box) { display: none; }
+.opendesign-app .top-actions :is(.icon-btn,.header-actions) { width: var(--ui-control); height: var(--ui-control); padding: var(--ui-gap); }
+.opendesign-app .top-actions .anticon { font-size: var(--ui-icon); }
+.opendesign-app .workspace { min-height: 0; }
+.opendesign-app #workspace > .sidebar { position: relative; }
+.opendesign-app #workspace .sidebar-inner-box { position: static; inset: auto; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; transform: none; background: transparent; display: flex; flex-direction: column; }
+.opendesign-app #workspace .sidebar-inner-content { flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
+.opendesign-app #workspace .sidebar-top .btn-help { display: none; }
+.opendesign-app #workspace .sidebar-action-box { position: absolute; top: var(--workspace-top-inset); right: calc(var(--shell-side-padding) + var(--s3) + var(--workspace-heading-height) + var(--ui-gap)); display: grid; place-items: center; width: var(--ui-small-control); height: var(--workspace-heading-height); opacity: 0; pointer-events: none; }
+.opendesign-app #workspace .sidebar:hover .sidebar-action-box,.opendesign-app #workspace .sidebar:focus-within .sidebar-action-box { opacity: 1; pointer-events: auto; }
+.opendesign-app #workspace .sidebar-action-box > .action-icon { display: none; }
+.opendesign-app #workspace .sidebar-action-box > button { width: var(--ui-small-control); height: var(--ui-small-control); padding: var(--s1); }
+.opendesign-app #workspace.sidebar-collapsed > .mobile-groups { display: flex; }
+.opendesign-app #workspace .sidebar-add { gap: 0; }
+.opendesign-app #workspace .sidebar-add > span:not(.nicetab-btn-icon) { display: none; }
+.opendesign-app #workspace .tree-search-row { flex: none; display: flex; height: var(--ui-control); min-height: var(--ui-control); margin-bottom: var(--s5); }
+.opendesign-app #workspace .tree-search-row > .sidebar-search { margin-bottom: 0; width: 100%; }
+.opendesign-app #workspace .tree-search-row .nicetab-input-prefix { margin: 0; }
+.opendesign-app #workspace .tree-filter-button { display: grid; place-items: center; width: var(--ui-small-control); height: var(--ui-small-control); padding: 0; }
+.opendesign-app #workspace .sidebar-tree-wrapper { flex: 1; min-height: 0; overflow: auto; }
+.opendesign-app #workspace .nicetab-spin-nested-loading,.opendesign-app #workspace .nicetab-spin-container { min-height: 0; }
+.opendesign-app #workspace .nicetab-tree { background: transparent; font: inherit; }
+.opendesign-app #workspace .nicetab-tree-treenode { position: relative; align-items: center; padding: 0; margin-bottom: var(--s1); min-height: var(--ui-row); }
+.opendesign-app #workspace .nicetab-tree-indent { display: none; }
+.opendesign-app #workspace .nicetab-tree-node-content-wrapper { flex: 1; min-width: 0; padding: 0; border-radius: var(--ui-radius); background: transparent; }
+.opendesign-app #workspace .nicetab-tree-title { display: block; }
+.opendesign-app #workspace .nicetab-tree-treenode-selected .group-link { background: var(--purple); color: var(--white); }
+.opendesign-app #workspace .nicetab-tree-treenode-selected .count { color: inherit; }
+.opendesign-app #workspace .nicetab-tree-switcher { position: absolute; inset-block: 0; right: var(--s3); display: grid; place-items: center; margin: 0; width: var(--ui-small-control); height: auto; z-index: 1; }
+.opendesign-app #workspace .nicetab-tree-switcher_close .icon { rotate: -90deg; }
+.opendesign-app #workspace .nicetab-tree-switcher-noop { display: none; }
+.opendesign-app #workspace .tree-node-item { margin: 0; border: 0; }
+.opendesign-app #workspace .tree-node-title { min-width: 0; }
+.opendesign-app #workspace .tree-node-title .text-readonly { font: inherit; color: inherit; }
+.opendesign-app #workspace .tree-node-title .edit-input-wrapper { max-width: 100%; font: inherit; }
+.opendesign-app #workspace .tree-node-title .rename-button,.opendesign-app #workspace .tree-node-icon-group { display: none; }
+.opendesign-app #workspace .main-content-wrapper { color: inherit; }
+.opendesign-app #workspace .global-search.nicetab-input-affix-wrapper { height: var(--ui-control); box-shadow: var(--finish-shadow); }
+.opendesign-app #workspace .global-search input { font-family: inherit; color: inherit; background: transparent; padding: 0; }
+.opendesign-app #workspace .collection-tools { min-width: 0; }
+.opendesign-app #workspace .workspace-view-switch { border: 0; padding: 0; background: transparent; }
+.opendesign-app #workspace .workspace-heading .nicetab-btn-icon { display: contents; }
+.opendesign-app #workspace .workspace-heading .nicetab-btn { gap: 0; }
+.opendesign-app #workspace .group-sticky-header { display: contents; }
+
+.opendesign-app #workspace .group-name-wrapper { display: contents; }
+.opendesign-app #workspace .group-name-wrapper > .edit-input-wrapper { display: contents; }
+.opendesign-app #workspace .group-name-wrapper .text-readonly { font: inherit; font-weight: 600; line-height: var(--ui-small-control); color: inherit; }
+.opendesign-app #workspace .group-name-wrapper .rename-button { display: grid; place-items: center; width: var(--ui-small-control); height: var(--ui-small-control); padding: var(--s1); color: var(--subtle); }
+.opendesign-app #workspace .group-info { display: contents; }
+.opendesign-app #workspace .group-create-time { display: none; }
+.opendesign-app #workspace .group-header-actions { margin-left: auto; }
+.opendesign-app #workspace .group-header-actions > button:first-of-type { display: inline-flex; align-items: center; gap: var(--s1); }
+.opendesign-app #workspace .group-header-actions .selected-count-text { display: none; }
+.opendesign-app #workspace .tab-list-wrapper { padding: 0; margin: 0; }
+.opendesign-app #workspace .tab-card { height: auto; }
+.opendesign-app #workspace .tab-card .card-main { width: 100%; min-width: 0; }
+.opendesign-app #workspace .tab-card .favicon-box { width: var(--ui-site-icon); height: var(--ui-site-icon); margin: 0; display: grid; place-items: center; }
+.opendesign-app #workspace .tab-card .img-favicon { width: 32px; height: 32px; object-fit: contain; padding: 2px; }
+.opendesign-app #workspace .site-copy { min-width: 0; }
+.opendesign-app #workspace .tab-card .tab-item-title { font: inherit; }
+.opendesign-app #workspace .tab-item-btn { position: absolute; right: var(--s2); opacity: 0; z-index: 2; }
+.opendesign-app #workspace .tab-item-btn.btn-remove { top: var(--s2); }
+.opendesign-app #workspace .tab-item-btn.btn-more { bottom: var(--s2); }
+.opendesign-app #workspace .tab-card:hover .tab-item-btn,.opendesign-app #workspace .tab-card:focus-within .tab-item-btn { opacity: 1; }
+.opendesign-app #workspace .tab-card .card-check { position: absolute; right: var(--s2); top: var(--s2); }
+.opendesign-app #workspace .tab-card:hover .btn-remove { right: var(--s8); }
+.opendesign-app #workspace .tab-card.locked .btn-remove { display: none; }
+
+.opendesign-app #workspace .right-panel-inner-box,.opendesign-app #workspace .right-panel-inner-content { display: contents; }
+.opendesign-app #workspace .right-panel-action-box { display: none; }
+.opendesign-app #workspace .opened-tabs-list { flex: 1; min-height: 0; overflow: auto; padding: 0; }
+.opendesign-app #workspace .opened-tabs-list > .nicetab-checkbox-group { display: block; }
+.opendesign-app #workspace .opened-tabs-total,.opendesign-app #workspace .opened-tabs-caption,.opendesign-app #workspace .btn-tips { display: none; }
+.opendesign-app #workspace .panel-title { min-width: 0; }
+.opendesign-app #workspace .opened-tabs-collapse { display: none; }
+.opendesign-app #workspace.panel-mobile-open .opened-tabs-collapse { display: grid; place-items: center; }
+.opendesign-app #workspace .opened-tabs-selection-actions { display: flex; align-items: center; }
+.opendesign-app #workspace .panel-tools .nicetab-checkbox-wrapper { font: inherit; color: inherit; }
+.opendesign-app #workspace .open-tab .favicon-box { margin: 0; }
+.opendesign-app #workspace .open-tab .tab-item-title { font: inherit; color: inherit; }
+.opendesign-app #workspace.panel-collapsed:not(.panel-mobile-open) { grid-template-columns: var(--left) minmax(0,1fr) 0; }
+.opendesign-app #workspace.panel-collapsed .open-panel { display: none; }
+.opendesign-app #workspace.sidebar-collapsed > .sidebar { visibility: hidden; padding: 0; }
+.opendesign-app #workspace .site-copy { width: auto; height: auto; }
+.opendesign-app #workspace .tab-card .site-name { display: block; color: inherit; }
+.opendesign-app #workspace .open-section { position: relative; }
+.opendesign-app #workspace .open-section > .group-actions { position: absolute; right: var(--s3); top: 0; display: flex; align-items: center; min-height: var(--ui-control); opacity: 0; pointer-events: none; background: var(--shell-sidebar-bg); }
+.opendesign-app #workspace .open-section:hover > .group-actions,.opendesign-app #workspace .open-section:focus-within > .group-actions { opacity: 1; pointer-events: auto; }
+.opendesign-app #workspace .open-section.collapsed > .tab-list { display: none; }
+.opendesign-app #workspace .open-tab > .action-icon-btn:not(.close-tab) { display: none; }
+.opendesign-app #workspace .open-tab:hover > .action-icon-btn:not(.close-tab),.opendesign-app #workspace .open-tab:focus-within > .action-icon-btn:not(.close-tab) { display: grid; position: absolute; right: var(--ui-control); background: var(--shell-sidebar-bg); }
+
+.opendesign-app #workspace .tab-card { font: inherit; }
+.opendesign-app #workspace .tab-card .favicon-box { width: 32px; height: 32px; justify-self: center; }
+.opendesign-app #workspace .tab-card .img-favicon { min-width: 32px; max-width: 32px; }
+.opendesign-app #workspace .search-field.nicetab-input-affix-wrapper { display: flex; gap: var(--ui-gap); }
+.opendesign-app #workspace .global-search.nicetab-input-affix-wrapper { display: grid; grid-template-columns: var(--content-leading-size) minmax(0,1fr) auto; gap: var(--content-leading-gap); }
+.opendesign-app #workspace .search-field > .nicetab-input-prefix { margin: 0; justify-self: center; flex: none; }
+.opendesign-app #workspace .global-search > .nicetab-input-suffix { grid-column: 3; }
+.opendesign-app #workspace .search-field > input { width: 100%; min-width: 0; }
+.opendesign-app #bookmark-workspace .bookmarks-react-container { display: contents; }
+.opendesign-app #bookmark-workspace .bookmarks-content { padding: 0; }
+.opendesign-app #bookmark-workspace .bookmarks-sidebar-footer { display: none; }
+.opendesign-app #bookmark-workspace .bookmarks-folder-search { flex: none; }
+.opendesign-app #bookmark-workspace .bookmarks-create-actions { display: flex; gap: var(--ui-gap); }
+.opendesign-app #bookmark-workspace .bookmark-link { width: 100%; min-width: 0; text-align: left; }
+.opendesign-app #bookmark-workspace .bookmark-row .bookmark-text { width: auto; }
+.opendesign-app #bookmark-workspace .bookmark-row .favicon-box { margin: 0; }
+.opendesign-app #bookmark-workspace .bookmarks-tree-scroll .nicetab-tree { background: transparent; color: inherit; font: inherit; }
+.opendesign-app #bookmark-workspace .nicetab-tree-node-content-wrapper { display: flex; align-items: center; min-width: 0; flex: 1; padding: var(--s2); }
+.opendesign-app #bookmark-workspace .nicetab-tree-treenode { width: 100%; min-height: var(--ui-row); align-items: center; }
+.opendesign-app #bookmark-workspace .nicetab-tree-switcher { display: grid; place-items: center; height: var(--ui-row); margin: 0; flex: none; }
+.opendesign-app #bookmark-workspace .folder-tree-title { display: flex; align-items: center; gap: var(--ui-gap); min-width: 0; }
+.opendesign-app #bookmark-workspace .folder-tree-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opendesign-app #bookmark-workspace .folder-tree-title > small { margin-left: auto; }
+
+.opendesign-app #admin-workspace .collection-body { padding: 0; }
+.opendesign-app #admin-workspace .collection-body-inner { max-width: none; }
+.opendesign-app #admin-workspace .collection-sidebar { padding: var(--s5) var(--s4) 0; }
+.opendesign-app #admin-workspace .collection-sidebar-title { margin: 0; padding: 0; }
+@media (min-width: 701px) {
+  .opendesign-app #admin-workspace > .mobile-groups { position: static; display: flex; }
+}
+.opendesign-app #admin-workspace[data-sidebar-collapsed="true"] > .mobile-groups { display: flex; }
+.opendesign-app #admin-workspace[data-sidebar-collapsed="true"] { grid-template-columns: 0 minmax(0,1fr); }
+@media (max-width: 759px) {
+  .opendesign-app #admin-workspace > .mobile-groups { display: flex; }
+}
+.opendesign-app #admin-workspace .admin-sidebar > footer { display: none; }
+.opendesign-app #admin-workspace .admin-sidebar .nicetab-menu { background: transparent; border: 0; color: inherit; }
+.opendesign-app #admin-workspace .admin-sidebar .nicetab-menu-item { display: flex; align-items: center; gap: var(--s3); min-height: 44px; margin: 0 0 var(--s1); padding-inline: var(--s3); border-radius: var(--secondary-radius); color: var(--muted); font-size: var(--secondary-small); }
+.opendesign-app #admin-workspace .admin-sidebar .nicetab-menu-item-selected { background: var(--secondary-accent); color: var(--white); }
+.opendesign-app #admin-workspace .admin-sidebar .nicetab-menu-item .nicetab-menu-title-content { margin: 0; }
+.opendesign-app #admin-workspace .admin-sidebar .nicetab-menu-item::after { display: none; }
+.opendesign-app #admin-workspace .snapshot-name { min-width: 0; }
+.opendesign-app #admin-workspace .snapshot-actions { flex: none; }
+.opendesign-app #admin-workspace .snapshot-actions > .nicetab-space-item { display: contents; }
+
+/* AntD inserts a spacer pseudo-element before its prefix; it must not occupy a design grid cell. */
+.opendesign-app .search-field.nicetab-input-affix-wrapper::before { display: none; }
+.opendesign-app .search-field.nicetab-input-affix-wrapper > .nicetab-input-prefix { grid-column: 1; grid-row: 1; margin: 0; width: auto; }
+.opendesign-app .search-field.nicetab-input-affix-wrapper > input { grid-column: 2; grid-row: 1; }
+.opendesign-app .search-field.nicetab-input-affix-wrapper > .nicetab-input-suffix { grid-column: 3; grid-row: 1; margin: 0; width: auto; }
+.opendesign-app .search-field .nicetab-input-suffix:has(.nicetab-input-clear-icon-hidden) { display: none; }
+.opendesign-app #workspace .open-tab > .open-tab-selection { grid-column: 1; grid-row: 1; justify-self: center; z-index: 1; opacity: 0; pointer-events: none; margin: 0; }
+.opendesign-app #workspace .open-tab:is(:hover,:focus-within):has(.open-tab-selection) > .open-tab-selection,
+.opendesign-app #workspace .open-tab:has(input:checked) > .open-tab-selection { opacity: 1; pointer-events: auto; }
+.opendesign-app #workspace .open-tab:has(input:checked) .open-tab-button > :first-child { visibility: hidden; }
+.opendesign-app #workspace .nicetab-tree-switcher_open .icon { rotate: 90deg; }
+.opendesign-app #workspace .nicetab-tree-switcher_close .icon { rotate: 0deg; }
+
+.opendesign-app #admin-workspace > .main { grid-column: 2; }
+.opendesign-app #admin-workspace .setting-control .nicetab-form-item { margin: 0; }
+.opendesign-app #admin-workspace .setting-control .nicetab-form-item-control-input { min-height: 0; }
+.opendesign-app #workspace.sidebar-collapsed > .mobile-groups { position: absolute; bottom: var(--s5); left: var(--s4); }
+.opendesign-app #admin-workspace .transfer-grid .admin-body:not(.transfer-file-actions) { display: flex; flex-direction: column; }
+.opendesign-app #admin-workspace .transfer-grid .import-section form { display: flex; flex-direction: column; gap: 0; }
+.opendesign-app #admin-workspace .transfer-grid .button-row { margin-top: auto; }
+.opendesign-app #admin-workspace .transfer-grid .transfer-mode-label { display: flex; align-items: center; }
+.opendesign-app #admin-workspace .transfer-mode-help { width: var(--ui-small-control); height: var(--ui-small-control); padding: 0; }
+.opendesign-app #admin-workspace .theme-option { margin: 0; }
+.opendesign-app #admin-workspace .theme-options { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+.opendesign-app #admin-workspace .admin-side-nav { margin: 0; }
+.opendesign-app #bookmark-workspace .nicetab-tree-indent-unit { width: var(--s5); }
+.opendesign-app #bookmark-workspace .nicetab-tree-treenode-selected { background: var(--secondary-accent); color: #fff; border-radius: var(--secondary-radius); }
+.opendesign-app #bookmark-workspace .nicetab-tree-node-content-wrapper-selected { background: transparent; color: inherit; }
+.opendesign-app #bookmark-workspace .nicetab-tree-switcher { color: inherit; }
+@media (max-width: 700px) {
+  .opendesign-app #workspace.panel-collapsed:not(.panel-mobile-open),
+  .opendesign-app #admin-workspace[data-sidebar-collapsed] { grid-template-columns: minmax(0,1fr); }
+  .opendesign-app #workspace > .main,
+  .opendesign-app #admin-workspace > .main { grid-column: 1; }
+}
+.opendesign-app #workspace.panel-mobile-open .panel-heading { grid-template-columns: minmax(0,1fr) var(--ui-small-control); }
+.opendesign-app #workspace.panel-mobile-open .panel-title { grid-column: 1; grid-row: 1; }
+.opendesign-app #workspace.panel-mobile-open .opened-tabs-collapse { grid-column: 2; grid-row: 1; width: var(--ui-small-control); height: var(--ui-small-control); padding: var(--s1); }
+.opendesign-app #workspace .tree-search-row:not(:hover):not(:focus-within) .nicetab-input-suffix:has(.tree-filter-button[aria-pressed="false"]) { display: none; }
+.opendesign-app #workspace .tree-node-count { height: auto; }
+.opendesign-app #workspace .nicetab-tree-treenode:has(.category-inbox) { margin-bottom: var(--s3); }
+.opendesign-app #workspace .nicetab-tree-treenode:has(.category:not(.category-inbox)) { margin-bottom: var(--s2); }
+
+/* Ant Design adds prefix and checkbox spans around the prototype controls. */
+
+.opendesign-app #workspace .category { color: var(--text); line-height: 1.6; }
+.opendesign-app #workspace .category.selected { background: transparent; }
+.opendesign-app #workspace .nicetab-tree-treenode:has(.category.selected) { background: #ffffff80; border-radius: 10px; }
+body[data-theme=dark] .opendesign-app #workspace .nicetab-tree-treenode:has(.category.selected) { background: #ffffff05; }
+.opendesign-app #workspace .category.selected > .icon:first-child { color: var(--purple); }
+
+.opendesign-app #workspace .category .tree-node-title { font: inherit; }
+.opendesign-app #workspace .tree-node-title .edit-input-wrapper { height: auto; }
+
+/* Extra React containers must not inherit layout from the retired page components. */
+.opendesign-app #admin-workspace .admin-sidebar { gap: 0; color: var(--text); }
+.opendesign-app #admin-workspace .transfer-file-actions { flex-flow: row wrap; gap: 20px; }
+.opendesign-app #admin-workspace .transfer-file-actions strong { font-size: var(--secondary-small); }
+.opendesign-app #bookmark-workspace .bookmarks-search > input { font: inherit; font-size: var(--secondary-type); line-height: 24px; padding: 0; }
+.opendesign-app #bookmark-workspace .nicetab-tree-node-content-wrapper { height: var(--ui-row); min-height: var(--ui-row); padding: 0 12px; border: 0; color: inherit; }
+.opendesign-app #bookmark-workspace .nicetab-tree-node-selected { background: transparent; color: inherit; }
+.opendesign-app #bookmark-workspace .nicetab-tree-iconEle { display: grid; place-items: center; flex: 0 0 20px; width: 20px; margin-right: 12px; color: inherit; }
+.opendesign-app #bookmark-workspace .folder-tree-title { font-size: var(--secondary-small); line-height: 24px; }
+.opendesign-app #bookmark-workspace .folder-tree-title > span { flex: 1; }
+.opendesign-app #bookmark-workspace .folder-tree-title > small { color: inherit; }
+.opendesign-app #bookmark-workspace .nicetab-tree-switcher .icon { width: 16px; height: 16px; }
+.opendesign-app #bookmark-workspace .nicetab-tree-switcher_open .icon { rotate: 90deg; }
+.opendesign-app #bookmark-workspace .nicetab-tree-switcher_close .icon { rotate: 0deg; }
+@media (max-width: 700px) {
+  .opendesign-app #admin-workspace .transfer-file-actions { flex-direction: column; align-items: stretch; gap: 16px; }
+}
+
+.opendesign-app #admin-workspace .admin-side-link { justify-content: flex-start; }
+.opendesign-app #admin-workspace .admin-side-link > span:not(.side-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.opendesign-app #admin-workspace .admin-side-link > .side-count { flex: none; }
+
+.opendesign-app #workspace .tree-node-title .edit-input-wrapper { grid-template-columns: minmax(0,1fr); gap: 0; }
+.opendesign-app #workspace .nicetab-tree-list-scrollbar { display: none; }
+
+.opendesign-app #bookmark-workspace .bookmark-root-section { margin-bottom: var(--s4); }
+.opendesign-app #bookmark-workspace .bookmark-root-link { display: flex; align-items: center; width: 100%; font-weight: 600; text-align: left; }
+.opendesign-app #bookmark-workspace .bookmark-root-link > .icon { width: 20px; height: 20px; flex: none; }
+.opendesign-app #bookmark-workspace .bookmark-root-link:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
+
+/* The main panel clips its own scroll content; a second fade bleeds into the frame. */
+body.workbench-shell .opendesign-app #workspace::after { content: none; }
+
+/* Share the navigation action column and the group/card leading rail. */
+body.workbench-shell #workspace > .sidebar .sidebar-top:has(.sidebar-caption) {
+  grid-template-columns: 24px minmax(0, 1fr) var(--ui-small-control);
+}
+body.workbench-shell #workspace .workspace-heading > .title-row {
+  display: grid;
+  grid-template-columns: var(--content-leading-size) minmax(0, 1fr);
+  column-gap: var(--content-leading-gap);
+  padding-inline-start: calc(1px + var(--content-card-inset));
+}
+body.workbench-shell #workspace .workspace-heading .collection-back { justify-self: center; }
+
+/* Recompute the text rail where the main panel overrides its inherited icon size. */
+.opendesign-app #workspace {
+  --content-text-inset: calc(1px + var(--content-card-inset) + var(--content-leading-size) + var(--content-leading-gap));
+}
+
+.opendesign-app #admin-workspace .snapshot-heading { min-width: 0; }
+.opendesign-app #admin-workspace .snapshot-heading .edit-input-wrapper { max-width: 100%; }
+.opendesign-app #admin-workspace .snapshot-heading .text-readonly { font: inherit; line-height: inherit; }
+
+/* Ant's switch keeps loading and permission behavior, with the source control geometry. */
+.opendesign-app #admin-workspace .bookmark-sync-row { margin-bottom: 0; }
+.opendesign-app #admin-workspace .bookmark-sync-row .nicetab-switch { min-width: 40px; width: 40px; height: 24px; flex: none; }
+.opendesign-app #admin-workspace .bookmark-sync-row .nicetab-switch:not(.nicetab-switch-checked) { background: #7a7f8d; }
+.opendesign-app #admin-workspace .bookmark-sync-row .nicetab-switch-handle { width: 16px; height: 16px; top: 4px; inset-inline-start: 4px; }
+.opendesign-app #admin-workspace .bookmark-sync-row .nicetab-switch-checked .nicetab-switch-handle { inset-inline-start: calc(100% - 20px); }
+
+/* Every page title shares the content's leading rail, including disabled Back. */
+.opendesign-app :is(#workspace, #bookmark-workspace, #admin-workspace) .page-heading > .workbench-title-row {
+  display: grid;
+  grid-template-columns: var(--content-leading-size) minmax(0, 1fr);
+  column-gap: var(--content-leading-gap);
+  align-items: center;
+  min-width: 0;
+  padding-inline-start: calc(1px + var(--content-card-inset));
+}
+.opendesign-app .workbench-title-copy { min-width: 0; }
+.opendesign-app :is(#workspace, #bookmark-workspace, #admin-workspace) .workbench-back { justify-self: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 8px; }
+.opendesign-app :is(#workspace, #bookmark-workspace, #admin-workspace) .workbench-back .nicetab-btn-icon { display: contents; }
+.opendesign-app :is(#workspace, #bookmark-workspace, #admin-workspace) .workbench-back:disabled { color: var(--muted); background: transparent; opacity: .32; }
+
+/* Admin headings and their content share the same text and leading-icon rails. */
+.opendesign-app #admin-workspace {
+  --admin-text-inset: var(--content-text-inset);
+  --admin-panel-text-padding: calc(var(--admin-text-inset) - 1px);
+}
+.opendesign-app #admin-workspace .snapshot-summary { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace .snapshot-context { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace .snapshot-overview .snapshot-summary { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace .transfer-grid {
+  --secondary-gutter: calc(var(--admin-panel-text-padding) - var(--transfer-control-text-inset));
+}
+.opendesign-app #admin-workspace .recycle-toolbar { padding-inline-start: var(--content-card-inset); }
+.opendesign-app #admin-workspace .recycle-selection {
+  display: grid;
+  grid-template-columns: var(--content-leading-size) minmax(0, 1fr);
+  column-gap: var(--content-leading-gap);
+  align-items: center;
+}
+.opendesign-app #admin-workspace .recycle-selection > .nicetab-checkbox-wrapper { justify-self: center; }
+.opendesign-app #admin-workspace .settings-module-intro { padding-inline-start: var(--admin-text-inset); }
+.opendesign-app #admin-workspace :is(.settings-card-header, .setting-control-row) { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace .snapshot-card { padding-inline-start: var(--content-card-inset); }
+.opendesign-app #admin-workspace .snapshot-name {
+  display: grid;
+  overflow: visible;
+  grid-template-columns: var(--content-leading-size) minmax(0, 1fr);
+  column-gap: var(--content-leading-gap);
+}
+.opendesign-app #admin-workspace .snapshot-mark { justify-self: center; }
+.opendesign-app #admin-workspace .connection-summary {
+  display: grid;
+  grid-template-columns: var(--content-leading-size) minmax(0, 1fr) auto auto;
+  column-gap: var(--content-leading-gap);
+  padding-inline-start: var(--content-card-inset);
+}
+.opendesign-app #admin-workspace .connection-symbol { justify-self: center; }
+.opendesign-app #admin-workspace .recycle-group-heading { padding-inline-start: var(--content-card-inset); grid-template-columns: calc(var(--content-leading-size) + var(--secondary-icon) + 8px) minmax(0, 1fr) auto; }
+.opendesign-app #admin-workspace .recycle-leading { display: grid; grid-template-columns: var(--content-leading-size) var(--secondary-icon); column-gap: 8px; }
+.opendesign-app #admin-workspace .recycle-leading > .nicetab-checkbox-wrapper { justify-self: center; }
+.opendesign-app #admin-workspace .transfer-config-header { padding-inline-start: var(--admin-panel-text-padding); }
+@media (max-width: 768px) {
+  .opendesign-app #admin-workspace .connection-summary { grid-template-columns: var(--content-leading-size) minmax(0, 1fr) auto; }
+  .opendesign-app #admin-workspace .recycle-group-heading { grid-template-columns: calc(var(--content-leading-size) + var(--secondary-icon) + 8px) minmax(0, 1fr); }
+}
+
+.opendesign-app #admin-workspace .snapshot-meta { padding-inline-start: calc(var(--content-leading-size) + var(--content-leading-gap)); }
+.opendesign-app #admin-workspace .admin-card-header { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace .transfer-grid > .import-section .admin-card-header { padding-inline-start: calc(var(--secondary-gutter) + var(--transfer-control-text-inset)); }
+.opendesign-app #admin-workspace .transfer-grid > .export-section .admin-card-header { padding-inline-start: calc(var(--secondary-gutter) + var(--transfer-stat-inset)); }
+.opendesign-app #admin-workspace .admin-card:not(.import-section):not(.export-section) > .admin-body { padding-inline-start: var(--admin-panel-text-padding); }
+
+/* One action entry per card; lists and bookmarks use the same control geometry. */
+.opendesign-app :is(#workspace .tab-card, #bookmark-workspace .bookmark-row) { cursor: pointer; }
+.opendesign-app #workspace .tab-card.selected { background: var(--purple-soft); border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+.opendesign-app #workspace .tab-card .tab-card-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.opendesign-app #workspace .tab-card:is(:hover, :focus-within, .selected, :has(.nicetab-dropdown-open)) .tab-card-actions { opacity: 1; visibility: visible; pointer-events: auto; }
+.opendesign-app #workspace .tab-card .tab-card-actions > .btn-more,
+.opendesign-app #bookmark-workspace .bookmark-row > .bookmark-more {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 4px;
+  opacity: 1;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.opendesign-app #bookmark-workspace .bookmark-row > .bookmark-more { position: absolute; top: 8px; right: 8px; opacity: 0; }
+.opendesign-app #bookmark-workspace .bookmark-row:is(:hover, :focus-within, :has(.nicetab-dropdown-open)) > .bookmark-more { opacity: 1; }
+.opendesign-app :is(#workspace .tab-card-actions, #bookmark-workspace .bookmark-row) .btn-more:hover,
+.opendesign-app #bookmark-workspace .bookmark-more:hover { color: var(--purple-dark); background: var(--purple-soft); }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-heading { cursor: pointer; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) repeat(5, 32px) 32px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .icon-btn,
+.opendesign-app #workspace .group-name-wrapper .rename-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 6px;
+  color: var(--subtle);
+}
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity .icon-btn > .icon { width: 20px; height: 20px; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .group-count { flex: none; }
+.opendesign-app #bookmark-workspace .bookmark-group-label h2 { flex: 0 1 auto; max-width: 180px; text-align: left; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-collapse[aria-expanded="false"] .icon { rotate: -90deg; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity button:focus-visible,
+.opendesign-app :is(#workspace .tab-card-actions, #bookmark-workspace .bookmark-row) button:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+body.workbench-shell .workbench-action-menu .nicetab-dropdown-menu { padding: 6px; border: 1px solid var(--control-border); border-radius: 10px; max-height: min(70vh, 480px); overflow-y: auto; }
+body.workbench-shell .workbench-action-menu :is(.nicetab-dropdown-menu-item, .nicetab-dropdown-menu-submenu-title) { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; font-size: 14px; line-height: 24px; }
+body.workbench-shell .workbench-action-menu .nicetab-dropdown-menu-title-content { grid-column: 2; margin: 0; }
+body.workbench-shell .workbench-action-menu :is(.nicetab-dropdown-menu-item-icon, .workbench-icon) { grid-column: 1; grid-row: 1; width: 18px; height: 18px; margin: 0; }
+@media (hover: none), (pointer: coarse) {
+  .opendesign-app #workspace .tab-card .tab-card-actions { opacity: 1; visibility: visible; pointer-events: auto; }
+  .opendesign-app #bookmark-workspace .bookmark-row > .bookmark-more { opacity: 1; }
+  .opendesign-app #workspace .tab-card .tab-card-actions > .btn-more,
+  .opendesign-app #bookmark-workspace .bookmark-row > .bookmark-more { width: 32px; min-width: 32px; height: 32px; }
+}
+
+.opendesign-app #bookmark-workspace .group-identity { grid-template-columns: minmax(0, 160px) repeat(4, 32px) 32px; }
+.opendesign-app :is(#workspace, #bookmark-workspace) .group-identity > .group-toggle { width: 100%; min-width: 0; }
+.opendesign-app #bookmark-workspace .bookmark-group-open { display: grid; grid-template-columns: var(--content-leading-size) minmax(0, 1fr); gap: var(--content-leading-gap); align-items: center; padding: 0; text-align: left; }
+.opendesign-app #bookmark-workspace .bookmark-group-open > .icon { justify-self: center; width: 24px; height: 24px; }
+.opendesign-app #bookmark-workspace .bookmark-group-open > h2 { width: 100%; max-width: none; }
+body.workbench-shell .opendesign-app #bookmark-workspace {
+  --content-leading-size: 32px;
+  --content-text-inset: calc(1px + var(--content-card-inset) + var(--content-leading-size) + var(--content-leading-gap));
+}
+.opendesign-app #bookmark-workspace .bookmark-card { min-height: 72px; padding-block: 12px; }
+.opendesign-app #bookmark-workspace .bookmark-card .bookmark-link { grid-template-columns: 32px minmax(0, 1fr); min-height: 0; padding-block: 0; }
+.opendesign-app #bookmark-workspace .bookmark-card .site-name { font-size: 13px; line-height: 20px; font-weight: 600; }
+.opendesign-app #bookmark-workspace .bookmark-card .site-domain { line-height: 18px; margin-top: 0; }
+body.workbench-shell .opendesign-app :is(#workspace, #bookmark-workspace) .group-identity .icon-btn { padding: 0; justify-content: center; }
+.opendesign-app #bookmark-workspace .group-heading .nicetab-btn-icon { display: contents; }
+body.workbench-shell .opendesign-app #bookmark-workspace .group-heading .icon { --od-icon-size: 24px; width: 24px; height: 24px; display: block; }
+.opendesign-app #bookmark-workspace .bookmark-group-heading { position: relative; }
+.opendesign-app #bookmark-workspace .group-identity { height: 32px; padding-inline-start: calc(var(--content-leading-size) + var(--content-leading-gap)); }
+.opendesign-app #bookmark-workspace .bookmark-group-open { display: block; }
+.opendesign-app #bookmark-workspace .bookmark-group-open > .icon { position: absolute; left: calc(var(--content-card-inset) + (var(--content-leading-size) - 24px) / 2); top: 50%; transform: translateY(-50%); }
+
+
+/* Sync and settings use the workbench's shared rows and control spacing. */
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-side-link { gap: 12px; }
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-side-link > .icon { --od-icon-size: 20px; width: 20px; height: 20px; flex: none; }
+.opendesign-app #admin-workspace .sync-add-connection { margin-top: 8px; border: 1px dashed var(--control-border); }
+.opendesign-app #admin-workspace.frozen-settings .settings-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px 16px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-checkbox-grid > .nicetab-checkbox-wrapper { min-width: 0; margin: 0; align-items: flex-start; line-height: 24px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-checkbox-grid .nicetab-checkbox { margin-top: 3px; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox-group { display: block; width: 100%; border: 1px solid var(--control-border); border-radius: 8px; overflow: hidden; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox-group > div { display: block; width: 100%; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; width: 100%; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox-group > div:last-child .contextmenu-checkbox { border-bottom: 0; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-grip { color: var(--muted); cursor: grab; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox > .nicetab-checkbox-wrapper { display: flex; align-items: center; min-width: 0; margin: 0; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox .nicetab-typography { overflow-wrap: anywhere; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-actions .nicetab-space-item { display: flex; }
+.opendesign-app #admin-workspace.frozen-settings :is(.contextmenu-actions, .config-item-action-box) .nicetab-btn,
+.opendesign-app #admin-workspace.frozen-settings .time-range-remove { display: grid; place-items: center; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 6px; }
+.opendesign-app #admin-workspace.frozen-settings :is(.contextmenu-actions, .config-item-action-box) .nicetab-btn-icon { display: contents; }
+.opendesign-app #admin-workspace.frozen-settings .settings-title-rule { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: start; gap: 12px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.opendesign-app #admin-workspace.frozen-settings .settings-title-rule .config-item-form-box { display: grid; grid-template-columns: 140px minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 12px; min-width: 0; }
+.opendesign-app #admin-workspace.frozen-settings .settings-title-rule .config-item-action-box { display: grid; place-items: center; min-height: 32px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-title-rule :is(.nicetab-form-item, .nicetab-select) { min-width: 0; width: 100%; }
+.opendesign-app #admin-workspace.frozen-settings .settings-title-rule :is(.nicetab-input, .nicetab-select, .nicetab-select-selector) { height: 40px; min-height: 40px; }
+.opendesign-app #admin-workspace.frozen-settings .time-ranges { display: grid; justify-items: start; gap: 8px; }
+.opendesign-app #admin-workspace.frozen-settings .time-range-row { display: grid; grid-template-columns: minmax(0, 130px) 16px minmax(0, 130px) 32px; align-items: center; gap: 8px; width: 100%; max-width: 360px; margin: 0; }
+.opendesign-app #admin-workspace.frozen-settings .time-range-row > .nicetab-picker { width: 100%; min-width: 0; height: 40px; min-height: 40px; }
+.opendesign-app #admin-workspace.frozen-settings :is(.nicetab-picker-input > input, .nicetab-input-number-input) { width: 100%; min-width: 0; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: inherit; }
+.opendesign-app #admin-workspace.frozen-settings .nicetab-input-number { height: 40px; }
+.opendesign-app #admin-workspace.frozen-settings .setting-control :is(.nicetab-input-number, .nicetab-picker, .nicetab-select) { font-size: var(--secondary-type); }
+.opendesign-app #admin-workspace.frozen-settings .nicetab-input-number-input-wrap { display: flex; align-items: center; min-height: 38px; padding-inline: 12px; }
+.opendesign-app #admin-workspace.frozen-settings .time-range-row .nicetab-picker-suffix { margin-inline-start: 4px; }
+.opendesign-app #admin-workspace.frozen-settings .time-range-add { min-height: 32px; height: 32px; padding-inline: 0; }
+.opendesign-app #admin-workspace.frozen-sync .sync-action-card { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 96px; padding: 16px; text-align: left; }
+.opendesign-app #admin-workspace.frozen-sync .sync-action-card > .icon { --od-icon-size: 24px; width: 24px; height: 24px; margin: 0; }
+.opendesign-app #admin-workspace.frozen-sync .sync-action-card > div { min-width: 0; }
+.opendesign-app #admin-workspace.frozen-sync .sync-action-card strong { line-height: 24px; }
+.opendesign-app #admin-workspace.frozen-sync .sync-action-card span { overflow-wrap: anywhere; }
+.opendesign-app #admin-workspace.frozen-sync .sync-history-card :is(th, td):first-child { padding-inline-start: var(--admin-panel-text-padding); }
+.opendesign-app #admin-workspace.frozen-sync .history-error { overflow-wrap: anywhere; }
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) :is(.contextmenu-actions button, .dynamic-delete-button, .sync-action-card, .admin-side-link):focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+@media (max-width: 1000px) {
+  .opendesign-app #admin-workspace.frozen-settings .settings-title-rule .config-item-form-box { grid-template-columns: 120px minmax(0, 1fr); }
+  .opendesign-app #admin-workspace.frozen-settings .settings-title-rule .config-item-title { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .opendesign-app #admin-workspace.frozen-settings .settings-title-rule .config-item-form-box { grid-template-columns: minmax(0, 1fr); }
+  .opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox { gap: 8px; padding: 12px 8px; }
+  .opendesign-app #admin-workspace.frozen-sync .sync-action-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .opendesign-app #admin-workspace.frozen-sync .history-table-wrap { overflow-x: auto; }
+  .opendesign-app #admin-workspace.frozen-sync .history-table-wrap table { min-width: 720px; }
+}
+
+
+/* Card dragging reserves a full slot; surrounding cards move into their final positions. */
+.opendesign-app .card-drop-zone { min-width: 0; width: 100%; }
+.opendesign-app .card-drop-zone > :first-child { position: relative; min-height: 72px; }
+.opendesign-app [data-card-drag-item] { min-width: 0; }
+.opendesign-app [data-card-drag-item][draggable="true"] { cursor: grab; }
+.opendesign-app .card-grid-dragging { align-content: start; }
+.opendesign-app .card-grid-dragging > :not([data-card-drag-item]):not(.card-drop-placeholder) { display: none; }
+.opendesign-app .card-drop-placeholder {
+  overflow: hidden; min-width: 0; border: 1px dashed color-mix(in srgb, var(--purple) 45%, transparent);
+  border-radius: 12px; background: color-mix(in srgb, var(--purple-soft) 65%, transparent);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--purple-soft) 35%, transparent);
+  pointer-events: none;
+}
+.opendesign-app .workbench-title-copy { text-align: left; }
+.opendesign-app .workbench-title-copy > :is(h1, h2) { text-align: left; }
+.opendesign-app .topnav .nav-item { justify-content: flex-start; text-align: left; }
+@media (min-width: 901px) { .opendesign-app .topnav { margin-inline-start: 24px; } }
+
+/* Settings and sync share a centered reading width and one inset action rail. */
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-inner {
+  max-width: 1280px; margin-inline: auto;
+}
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-heading {
+  padding-inline-end: 25px; padding-bottom: 8px; margin-bottom: 24px; border-bottom: 0;
+}
+.opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) :is(.settings-card-header, .admin-card-header) {
+  background: transparent; border-bottom: 0;
+}
+.opendesign-app #admin-workspace.frozen-settings .setting-control-row { border-bottom: 0; min-height: 76px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-card-header { padding-bottom: 4px; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox { border-bottom: 0; }
+.opendesign-app #admin-workspace.frozen-settings .contextmenu-checkbox:hover { background: var(--secondary-ground); }
+.opendesign-app #admin-workspace.frozen-settings .settings-number-control {
+  display: grid; grid-template-columns: 90px 32px; align-items: center; gap: 8px;
+}
+.opendesign-app #admin-workspace.frozen-settings .settings-input-unit { text-align: left; }
+@media (max-width: 768px) {
+  .opendesign-app #admin-workspace:is(.frozen-settings, .frozen-sync) .admin-heading { padding-inline-end: 17px; }
+}
+
+.opendesign-app .card-drop-placeholder > .card-drop-preview { opacity: .28; filter: blur(.6px); pointer-events: none; box-shadow: none; border-color: transparent; }
+
+.opendesign-app #admin-workspace.frozen-settings .settings-module-intro { padding-inline-end: 25px; }
+@media (max-width: 768px) { .opendesign-app #admin-workspace.frozen-settings .settings-module-intro { padding-inline-end: 17px; } }
+
+/* A tooltip scheduled before native drag starts must not cover the drop preview. */
+body.workbench-shell:has(.card-grid-dragging) .full-text-tooltip { display: none; }
+
+
+/* Every settings section shares a contained heading and the field controls' right edge. */
+.opendesign-app #admin-workspace.frozen-settings { --settings-action-inset: 24px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 16px;
+  padding: 16px var(--settings-action-inset) 18px 0; margin: 0 0 24px;
+  border: 1px solid var(--line); border-radius: var(--secondary-panel-radius);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--purple-soft) 60%, var(--white)), var(--secondary-ground));
+}
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading > .workbench-title-row { padding-inline-start: var(--content-card-inset); }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading h1 { color: var(--muted); font-size: 14px; font-weight: 500; line-height: 24px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading .admin-heading-actions { justify-self: end; margin: 0; }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading .settings-module-intro {
+  display: grid; grid-template-columns: var(--content-leading-size) minmax(0, 1fr) auto;
+  grid-column: 1 / -1; gap: var(--content-leading-gap); align-items: center;
+  padding: 0 0 0 var(--content-card-inset); margin: 0; min-width: 0;
+}
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading .settings-module-intro > div { min-width: 0; }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading .settings-module-intro h2 { font-size: 18px; line-height: 26px; font-weight: 600; }
+.opendesign-app #admin-workspace.frozen-settings .settings-page-heading .settings-module-intro p { max-width: 65ch; margin-top: 4px; font-size: 14px; line-height: 22px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-section-icon {
+  display: grid; place-items: center; width: var(--content-leading-size); height: var(--content-leading-size);
+  border-radius: 8px; background: var(--purple-soft); color: var(--purple);
+}
+.opendesign-app #admin-workspace.frozen-settings .settings-section-icon > .icon { width: 20px; height: 20px; }
+.opendesign-app #admin-workspace.frozen-settings .settings-section-counter {
+  justify-self: end; padding: 4px 8px; border-radius: 6px;
+  color: var(--purple-dark); background: var(--white); font-size: 12px; font-weight: 500; line-height: 20px;
+}
+.opendesign-app #admin-workspace.frozen-settings .setting-control-row { padding-inline-end: var(--settings-action-inset); }
+.opendesign-app #admin-workspace.frozen-settings .setting-control-row:not(.large-control) > .setting-control { margin-inline-start: auto; }
+@media (max-width: 768px) {
+  .opendesign-app #admin-workspace.frozen-settings { --settings-action-inset: 16px; }
+  .opendesign-app #admin-workspace.frozen-settings .settings-page-heading { column-gap: 8px; }
+}

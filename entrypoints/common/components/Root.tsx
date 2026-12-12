@@ -1,3 +1,8 @@
+import {
+  OPEN_RECENT_PICKER,
+  SEND_RECENT_SCOPE,
+} from '~/entrypoints/common/recentGroupPicker';
+import { SITE_ICON_MESSAGE } from '~/entrypoints/common/siteIcons';
 import type { Runtime } from 'wxt/browser';
 import React, { useEffect, useState } from 'react';
 import { ConfigProvider, theme, message } from 'antd';
@@ -108,7 +113,19 @@ export default function Root({
     setVersion(manifestInfo?.version || '888.888.888');
   };
   // 监听消息
-  const messageListener = async (msg: unknown, msgSender: Runtime.MessageSender) => {
+  const messageListener = (msg: unknown, msgSender: Runtime.MessageSender) => {
+    if (
+      msg &&
+      typeof msg === 'object' &&
+      'type' in msg &&
+      (msg.type === SITE_ICON_MESSAGE ||
+        msg.type === OPEN_RECENT_PICKER ||
+        msg.type === SEND_RECENT_SCOPE)
+    )
+      return;
+    return handleRuntimeMessage(msg, msgSender);
+  };
+  const handleRuntimeMessage = async (msg: unknown, msgSender: Runtime.MessageSender) => {
     const { msgType, data, targetPageContext } = (msg || {}) as RuntimeMessageEventProps;
     if (targetPageContext && targetPageContext !== pageContext) return;
 

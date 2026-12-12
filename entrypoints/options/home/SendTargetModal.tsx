@@ -19,65 +19,67 @@ import NodeCreateModal from './NodeCreateModal';
 import { eventEmitter as homeEventEmitter } from './hooks/homeCustomEvent';
 
 const StyledCascaderWrapper = styled.div`
-  .nicetab-cascader-panel {
-    width: 100%;
-    position: relative;
-    overflow-x: visible;
-  }
-  .nicetab-cascader-menus {
-    position: relative;
-    box-shadow: none;
-    width: 100%;
-  }
-  .nicetab-cascader-menu {
-    position: relative;
-    flex: 1;
-    min-height: 180px;
-    max-height: 360px;
-    overflow: auto;
-    &:first-of-type {
-      max-width: 35%;
+  @layer woootab-legacy {
+    .nicetab-cascader-panel {
+      width: 100%;
+      position: relative;
+      overflow-x: visible;
     }
-
-    /* Firefox 滚动条样式 */
-    scrollbar-width: thin;
-    scrollbar-color: ${props => {
-      const thumbColor = props.theme.type === 'light' ? '#d9d9d9' : '#555';
-      const trackColor = props.theme.colorBgContainer || '#fff';
-      return `${thumbColor} ${trackColor}`;
-    }};
-
-    /* Chrome/Safari 滚动条样式 */
-    &::-webkit-scrollbar {
-      width: 8px !important;
-      height: 8px !important;
+    .nicetab-cascader-menus {
+      position: relative;
+      box-shadow: none;
+      width: 100%;
     }
-
-    &::-webkit-scrollbar-track {
-      border-radius: 4px;
-      background: ${props => props.theme.colorBgContainer || '#fff'};
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 4px;
-      background: ${props =>
-        `${props.theme.type === 'light' ? '#d9d9d9' : '#555'} !important`};
-      box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: ${props =>
-        `${props.theme.type === 'light' ? '#bfbfbf' : '#888'} !important`};
-    }
-  }
-  .cascader-label-custom {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    .label-name {
+    .nicetab-cascader-menu {
+      position: relative;
       flex: 1;
-      width: 0;
-      ${StyledEllipsis}
+      min-height: 180px;
+      max-height: 360px;
+      overflow: auto;
+      &:first-of-type {
+        max-width: 35%;
+      }
+
+      /* Firefox 滚动条样式 */
+      scrollbar-width: thin;
+      scrollbar-color: ${props => {
+        const thumbColor = props.theme.type === 'light' ? '#d9d9d9' : '#555';
+        const trackColor = props.theme.colorBgContainer || '#fff';
+        return `${thumbColor} ${trackColor}`;
+      }};
+
+      /* Chrome/Safari 滚动条样式 */
+      &::-webkit-scrollbar {
+        width: 8px !important;
+        height: 8px !important;
+      }
+
+      &::-webkit-scrollbar-track {
+        border-radius: 4px;
+        background: ${props => props.theme.colorBgContainer || '#fff'};
+      }
+
+      &::-webkit-scrollbar-thumb {
+        border-radius: 4px;
+        background: ${props =>
+          `${props.theme.type === 'light' ? '#d9d9d9' : '#555'} !important`};
+        box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background: ${props =>
+          `${props.theme.type === 'light' ? '#bfbfbf' : '#888'} !important`};
+      }
+    }
+    .cascader-label-custom {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      .label-name {
+        flex: 1;
+        width: 0;
+        ${StyledEllipsis}
+      }
     }
   }
 `;
@@ -229,6 +231,7 @@ export default function SendTargetModal({
     <Modal
       title={$fmt('common.sendTo')}
       width={600}
+      className="workbench-wide-modal"
       centered
       getContainer={() => contentContext.rootWrapper}
       open={visible}

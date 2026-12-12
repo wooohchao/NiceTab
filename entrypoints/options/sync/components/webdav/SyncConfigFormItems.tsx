@@ -1,33 +1,36 @@
 import type { ReactElement } from 'react';
 import { theme, Flex, Typography, Form, Input, Button, Modal, Switch } from 'antd';
-import { InfoCircleOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import type { FormInstance } from 'antd';
 import styled from 'styled-components';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import { ENUM_COLORS } from '~/entrypoints/common/constants';
 import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
 import type { SyncConfigWebDAVProps } from '~/entrypoints/types';
+import WorkbenchIcon from '../../../components/WorkbenchIcon';
 
 type SyncConfigFormItemProps = {
   form: FormInstance<SyncConfigWebDAVProps>;
 };
 
 const StyledConfigItem = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
-  .config-item-form-box {
-    flex: 1;
-    padding: 12px 8px;
-    border-radius: 8px;
-    border: 1px solid ${props => props.theme.colorBorder};
-  }
-  .config-item-action-box {
-    flex: 0 0 auto;
+  @layer woootab-legacy {
+    position: relative;
     display: flex;
-    justify-content: center;
-    margin-left: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+    .config-item-form-box {
+      flex: 1;
+      padding: 12px 8px;
+      border-radius: 8px;
+      border: 1px solid ${props => props.theme.colorBorder};
+    }
+    .config-item-action-box {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      margin-left: 12px;
+    }
   }
 `;
 
@@ -60,10 +63,11 @@ export default function SyncConfigFormItem({ form }: SyncConfigFormItemProps) {
           {(fields, { add, remove }, { errors }) => (
             <>
               {fields.map(field => (
-                <StyledConfigItem key={field.key}>
+                <StyledConfigItem className="connection-config-item" key={field.key}>
                   <div className="config-item-form-box">
-                    <Form.Item style={{ marginBottom: 0 }}>
+                    <div className="connection-config-grid">
                       <Form.Item
+                        className="full-width"
                         name={[field.name, 'label']}
                         label={$fmt('sync.connectionName')}
                         validateTrigger={['onChange', 'onBlur']}
@@ -84,6 +88,7 @@ export default function SyncConfigFormItem({ form }: SyncConfigFormItemProps) {
                         <Input placeholder={$fmt('sync.connectionName')} />
                       </Form.Item>
                       <Form.Item
+                        className="full-width"
                         name={[field.name, 'webdavConnectionUrl']}
                         label={$fmt('sync.connectionUrl')}
                         validateTrigger={['onChange', 'onBlur']}
@@ -163,6 +168,7 @@ export default function SyncConfigFormItem({ form }: SyncConfigFormItemProps) {
                       <Form.Item
                         label={$fmt('sync.autoSync')}
                         name={[field.name, 'autoSync']}
+                        valuePropName="checked"
                         style={{ marginBottom: 0 }}
                       >
                         <Switch />
@@ -170,11 +176,14 @@ export default function SyncConfigFormItem({ form }: SyncConfigFormItemProps) {
                       <Form.Item name={[field.name, 'key']} hidden>
                         <Input />
                       </Form.Item>
-                    </Form.Item>
+                    </div>
                   </div>
                   <div className="config-item-action-box">
                     <StyledActionIconBtn
-                      className="dynamic-delete-button"
+                      as="button"
+                      type="button"
+                      className="dynamic-delete-button icon-btn"
+                      aria-label={$fmt('common.delete')}
                       title={$fmt('common.delete')}
                       $size={18}
                       $hoverColor={ENUM_COLORS.red}
@@ -191,7 +200,7 @@ export default function SyncConfigFormItem({ form }: SyncConfigFormItemProps) {
                         }
                       }}
                     >
-                      <MinusCircleOutlined />
+                      <WorkbenchIcon name="trash" />
                     </StyledActionIconBtn>
                   </div>
                 </StyledConfigItem>

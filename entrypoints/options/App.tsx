@@ -1,14 +1,16 @@
 import { useContext, useCallback, useState, useEffect, useMemo } from 'react';
 import {
   createHashRouter,
+  createMemoryRouter,
   RouterProvider,
   Outlet,
+  Link,
   useNavigate,
   useLocation,
 } from 'react-router-dom';
 import {
   theme,
-  Menu,
+  ConfigProvider,
   Dropdown,
   Space,
   Tooltip,
@@ -18,7 +20,8 @@ import {
   type MenuProps,
 } from 'antd';
 import {
-  HomeOutlined,
+  AppstoreOutlined,
+  BookOutlined,
   SettingOutlined,
   ImportOutlined,
   SyncOutlined,
@@ -83,7 +86,12 @@ import type {
   PageWidthTypes,
   ThemeTypes,
 } from '~/entrypoints/types';
+import { workspaceStyles } from './components/Workspace.styled';
+import { WorkbenchOverlayStyle } from './components/WorkbenchOverlay.styled';
+import { WorkbenchNavigationProvider } from '~/entrypoints/common/components/WorkbenchNavigation';
+import WorkbenchIcon from './components/WorkbenchIcon';
 import Home from './home/index.tsx';
+import BookmarksPage from './bookmarks';
 import Settings from './settings/index.tsx';
 import ImportExport from './importExport/index.tsx';
 import SyncPage from './sync/index.tsx';
@@ -105,76 +113,10 @@ const StyledPageContainer = styled.div<{
   theme: StyledThemeProps;
   $widthType: PageWidthTypes;
 }>`
-  .header-navbar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    height: 60px;
-    // box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    box-shadow: ${props => props.theme.boxShadow || '0 2px 12px 3px rgba(0, 0, 0, 0.1)'};
-    background: ${props => props.theme.colorBgContainer || '#fff'};
-
-    .logo {
-      width: 100px;
-      height: 100%;
-      background: url('/icon/logo.png') no-repeat center / 30px 30px;
-    }
-    .navbar-menu {
-      flex: 1;
-      margin-left: 16px;
-    }
-    .menu-right {
-      display: flex;
-      align-items: center;
-      padding: 0 24px;
-    }
-  }
-  .main-content {
-    position: relative;
-    box-sizing: border-box;
-    width: 1200px;
-    padding: 100px 32px 40px;
-    margin: 0 auto;
-  }
-  .float-button-box {
-    position: fixed;
-    z-index: 10;
-    bottom: 24px;
-    right: 30px;
-    display: flex;
-    gap: 16px;
-  }
-  @media screen and (max-width: 1199px) {
-    .main-content {
-      max-width: 100%;
-    }
-  }
-  @media screen and (max-width: 720px) {
-    .navbar-menu {
-      min-width: 0;
-      margin-left: 0;
-    }
-    .menu-right {
-      padding: 0 10px;
-    }
-    .header-version,
-    .header-theme,
-    .header-theme-type,
-    .header-language,
-    .header-github {
+  @layer woootab-legacy {
+    ${workspaceStyles}
+    .float-button-box {
       display: none;
-    }
-  }
-  @media screen and (min-width: 1200px) {
-    .main-content {
-      width: 100%;
-      /* 不再固定宽度 */
-      // width: ${props => (props.$widthType === 'fixed' ? '1200px' : '100%')};
     }
   }
 `;
@@ -192,8 +134,15 @@ const navsTemplate: NavProps[] = [
     key: 'home',
     label: 'common.list',
     path: '/home',
-    icon: <HomeOutlined />,
+    icon: <WorkbenchIcon name="grid" />,
     element: <Home />,
+  },
+  {
+    key: 'bookmarks',
+    label: 'bookmarks.title',
+    path: '/bookmarks',
+    icon: <WorkbenchIcon name="bookmark" />,
+    element: <BookmarksPage />,
   },
   {
     key: 'settings',
@@ -206,14 +155,14 @@ const navsTemplate: NavProps[] = [
     key: 'snapshots',
     label: 'snapshots.title',
     path: '/snapshots',
-    icon: <CameraOutlined />,
+    icon: <WorkbenchIcon name="camera" />,
     element: <SnapshotsPage />,
   },
   {
     key: 'import-export',
     label: 'common.importExport',
     path: '/import-export',
-    icon: <ImportOutlined />,
+    icon: <WorkbenchIcon name="import" />,
     element: <ImportExport />,
   },
   {
@@ -227,12 +176,12 @@ const navsTemplate: NavProps[] = [
     key: 'recycle-bin',
     label: 'common.recycleBin',
     path: '/recycle',
-    icon: <RestOutlined />,
+    icon: <WorkbenchIcon name="trash" />,
     element: <RecycleBin />,
   },
 ];
 
-const router = createHashRouter([
+const routes = [
   {
     element: <AppLayout />,
     children: [
@@ -243,7 +192,7 @@ const router = createHashRouter([
       ...navsTemplate.map(item => pick(item, ['path', 'element'])),
     ],
   },
-]);
+];
 
 const themeTypes: ThemeTypes[] = ['light', 'dark', 'auto'];
 
@@ -271,6 +220,22 @@ function AppLayout() {
   }, [$fmt]);
 
   const { globalSearchPanelRef, open: openGlobalSearchPanel } = useGlobalSearchPanel();
+
+  useEffect(() => {
+    const searchShortcut = (event: KeyboardEvent) => {
+      if (
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        event.preventDefault();
+        openGlobalSearchPanel();
+      }
+    };
+    window.addEventListener('keydown', searchShortcut);
+    return () => window.removeEventListener('keydown', searchShortcut);
+  }, [openGlobalSearchPanel]);
 
   // 导航菜单
   const onSelect = useCallback(
@@ -407,131 +372,228 @@ function AppLayout() {
     }
   }, [urlParams.action, setSearchParams, openGlobalSearchPanel]);
 
+  useEffect(() => {
+    document.body.classList.add('workbench-shell', 'card-actions-aligned');
+    document.body.dataset.theme = themeTypeConfig.type;
+    document.body.dataset.page = location.pathname.slice(1) || 'home';
+    return () => {
+      document.body.classList.remove('workbench-shell', 'card-actions-aligned');
+    };
+  }, [themeTypeConfig.type, location.pathname]);
+
   return (
     <ThemeProvider theme={{ ...themeTypeConfig, ...token }}>
+      <WorkbenchOverlayStyle />
       <SendTargetActionHolder ref={sendTargetActionRef}></SendTargetActionHolder>
       <GlobalSearchPanel
         ref={globalSearchPanelRef}
         pageContext="optionsPage"
       ></GlobalSearchPanel>
 
-      <StyledPageContainer $widthType={pageWidthType} className="page-container">
+      <StyledPageContainer
+        $widthType={pageWidthType}
+        className={`opendesign-app page-container ${['/', '/home', '/bookmarks'].includes(location.pathname) ? 'home-page' : ''}`}
+      >
         <GlobalStyle />
-        <div className="header-navbar select-none">
-          {/* <div className="logo"></div> */}
-          <Menu
-            className="navbar-menu"
-            theme="light"
-            mode="horizontal"
-            defaultSelectedKeys={['home']}
-            selectedKeys={selectedKeys}
-            items={navs}
-            onSelect={onSelect}
-          />
+        <div className="topbar topbar-edge-actions topbar-tinted select-none">
+          <Link className="brand" to="/home" aria-label="woootab">
+            <span className="brand-wordmark">
+              <span className="brand-wordmark-text">
+                {$fmt('workspace.workbenchTitle')}
+              </span>
+              <svg
+                className="brand-wordmark-flourish"
+                aria-hidden
+                viewBox="0 0 160 12"
+                fill="none"
+              >
+                <path d="M2 9C35 5 88 5 130 7" />
+                <path d="M137 3v7l5-2 5 2V2h-10" />
+                <path d="m153 4 4-2" />
+              </svg>
+            </span>
+          </Link>
+          <div className="workarea-topbar">
+            <nav className="topnav" aria-label={$fmt('common.more')}>
+              {navs
+                .filter(item => !['settings', 'sync'].includes(item.key))
+                .map(item => (
+                  <button
+                    type="button"
+                    key={item.key}
+                    className={`nav-item ${selectedKeys.includes(item.key) ? 'active' : ''}`}
+                    aria-current={selectedKeys.includes(item.key) ? 'page' : undefined}
+                    onClick={() => onSelect({ key: item.key })}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+            </nav>
 
-          {isFirefoxTabGroupSupported && !hasTabGroupsPermission && (
-            <Space className="header-tip select-none" style={{ margin: '0 12px' }}>
-              <a className="link" onClick={getTabGroupsPermission}>
-                {$fmt('home.getPermission.tabGroups')}
-              </a>
-            </Space>
-          )}
-          {updateDetail?.updateAvailable && (
-            <Space className="header-tip select-none" style={{ margin: '0 12px' }}>
-              <Typography.Text type="warning">
-                {$fmt({
-                  id: 'common.update.available',
-                  values: { version: updateDetail?.version || <SmileOutlined /> },
-                })}
-                :
-              </Typography.Text>
-              <a className="link" onClick={updateReload}>
-                {$fmt('common.update.upgradeNow')}
-              </a>
-            </Space>
-          )}
+            {isFirefoxTabGroupSupported && !hasTabGroupsPermission && (
+              <Space className="header-tip select-none" style={{ margin: '0 12px' }}>
+                <a className="link" onClick={getTabGroupsPermission}>
+                  {$fmt('home.getPermission.tabGroups')}
+                </a>
+              </Space>
+            )}
+            {updateDetail?.updateAvailable && (
+              <Space className="header-tip select-none" style={{ margin: '0 12px' }}>
+                <Typography.Text type="warning">
+                  {$fmt({
+                    id: 'common.update.available',
+                    values: { version: updateDetail?.version || <SmileOutlined /> },
+                  })}
+                  :
+                </Typography.Text>
+                <a className="link" onClick={updateReload}>
+                  {$fmt('common.update.upgradeNow')}
+                </a>
+              </Space>
+            )}
 
-          <Space className="menu-right select-none" align="center" size="middle">
-            <div className="header-version">
-              {$fmt('common.version')}: {version}
+            <div className="top-actions select-none">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={openGlobalSearchPanel}
+                aria-label={$fmt('common.search')}
+                title={$fmt('common.search')}
+              >
+                <WorkbenchIcon name="header-search" className="header-action-icon" />
+              </button>
+              <span className="workspace-status">{$fmt('workspace.localStatus')}</span>
+              <Link
+                className={`icon-btn ${location.pathname === '/sync' ? 'active' : ''}`}
+                to="/sync"
+                aria-label={$fmt('common.sync')}
+                title={$fmt('common.sync')}
+              >
+                <WorkbenchIcon name="header-sync" className="header-action-icon" />
+              </Link>
+              <Link
+                className={`icon-btn ${location.pathname === '/settings' ? 'active' : ''}`}
+                to="/settings"
+                aria-label={$fmt('common.settings')}
+                title={$fmt('common.settings')}
+              >
+                <WorkbenchIcon name="header-settings" className="header-action-icon" />
+              </Link>
+              <div className="header-version">
+                {$fmt('common.version')}: {version}
+              </div>
+              {/* theme */}
+              <Tooltip
+                placement="bottom"
+                color={token.colorBgElevated}
+                title={
+                  <ColorList
+                    colors={THEME_COLORS}
+                    activeKey={colorName}
+                    gap={12}
+                    style={{ padding: '6px' }}
+                    onItemClick={handleThemeChange}
+                  />
+                }
+                arrow={false}
+                fresh
+              >
+                <StyledActionIconBtn className="header-theme" $size={18}>
+                  <IconTheme></IconTheme>
+                </StyledActionIconBtn>
+              </Tooltip>
+              {/* theme type */}
+              <StyledActionIconBtn
+                className="header-theme-type"
+                $size={18}
+                title={$fmt('common.toggleThemeType')}
+                onClick={handleThemeTypeChange}
+              >
+                {NiceGlobalContext.themeType === 'light' && <SunOutlined />}
+                {NiceGlobalContext.themeType === 'dark' && <MoonOutlined />}
+                {NiceGlobalContext.themeType === 'auto' && <DesktopOutlined />}
+              </StyledActionIconBtn>
+              {/* language */}
+              <Dropdown
+                menu={{
+                  items: LANGUAGE_OPTIONS,
+                  selectedKeys: [locale],
+                  onClick: handleLocaleChange,
+                }}
+                placement="bottomRight"
+              >
+                <StyledActionIconBtn className="header-language" $size={18}>
+                  <TranslationOutlined />
+                </StyledActionIconBtn>
+              </Dropdown>
+              {/* ext actions */}
+              <Dropdown
+                menu={{
+                  items: extActionOptions,
+                  onClick: handleExtActionClick,
+                }}
+              >
+                <StyledActionIconBtn
+                  as="button"
+                  type="button"
+                  aria-label={$fmt('common.more')}
+                  className="header-actions icon-btn"
+                  $size={18}
+                >
+                  <WorkbenchIcon name="header-more" className="header-action-icon" />
+                </StyledActionIconBtn>
+              </Dropdown>
+              {/* github */}
+              <StyledActionIconBtn
+                className="header-github"
+                $size={18}
+                title={$fmt('common.goToGithub')}
+                onClick={() => openNewTab(GITHUB_URL, { active: true, openToNext: true })}
+              >
+                <GithubOutlined />
+              </StyledActionIconBtn>
             </div>
-            {/* theme */}
-            <Tooltip
-              placement="bottom"
-              color={token.colorBgElevated}
-              title={
-                <ColorList
-                  colors={THEME_COLORS}
-                  activeKey={colorName}
-                  gap={12}
-                  style={{ padding: '6px' }}
-                  onItemClick={handleThemeChange}
-                />
-              }
-              arrow={false}
-              fresh
-            >
-              <StyledActionIconBtn className="header-theme" $size={18}>
-                <IconTheme></IconTheme>
-              </StyledActionIconBtn>
-            </Tooltip>
-            {/* theme type */}
-            <StyledActionIconBtn
-              className="header-theme-type"
-              $size={18}
-              title={$fmt('common.toggleThemeType')}
-              onClick={handleThemeTypeChange}
-            >
-              {NiceGlobalContext.themeType === 'light' && <SunOutlined />}
-              {NiceGlobalContext.themeType === 'dark' && <MoonOutlined />}
-              {NiceGlobalContext.themeType === 'auto' && <DesktopOutlined />}
-            </StyledActionIconBtn>
-            {/* language */}
-            <Dropdown
-              menu={{
-                items: LANGUAGE_OPTIONS,
-                selectedKeys: [locale],
-                onClick: handleLocaleChange,
-              }}
-              placement="bottomRight"
-            >
-              <StyledActionIconBtn className="header-language" $size={18}>
-                <TranslationOutlined />
-              </StyledActionIconBtn>
-            </Dropdown>
-            {/* ext actions */}
-            <Dropdown
-              menu={{
-                items: extActionOptions,
-                onClick: handleExtActionClick,
-              }}
-            >
-              <StyledActionIconBtn className="header-actions" $size={18}>
-                <MenuOutlined />
-              </StyledActionIconBtn>
-            </Dropdown>
-            {/* github */}
-            <StyledActionIconBtn
-              className="header-github"
-              $size={18}
-              title={$fmt('common.goToGithub')}
-              onClick={() => openNewTab(GITHUB_URL, { active: true, openToNext: true })}
-            >
-              <GithubOutlined />
-            </StyledActionIconBtn>
-          </Space>
+          </div>
         </div>
         <div className="main-content">
-          <Outlet></Outlet>
+          <WorkbenchNavigationProvider>
+            <Outlet />
+          </WorkbenchNavigationProvider>
         </div>
 
+        <footer className="app-footer">
+          <span className="footer-brand">
+            woootab · {$fmt('common.version')} {version}
+          </span>
+          <div className="footer-actions">
+            <button type="button" className="footer-link" onClick={openUserGuide}>
+              <ReadOutlined />
+              {$fmt('common.userGuide')}
+            </button>
+            <button
+              type="button"
+              className="footer-link"
+              onClick={() => navigate('/settings')}
+            >
+              <SettingOutlined />
+              {$fmt('common.settings')}
+            </button>
+          </div>
+        </footer>
         <div className="float-button-box">
           {/* 回到顶部 */}
           <Button
             shape="circle"
             icon={<ToTopOutlined />}
             title={$fmt('common.backToTop')}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => {
+              const scroller =
+                document.getElementById('main') ||
+                document.querySelector<HTMLElement>('.bookmarks-content');
+              if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+              else window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
 
           <Button
@@ -553,6 +615,31 @@ function AppLayout() {
   );
 }
 
-export default function AppRoute() {
-  return <RouterProvider router={router} />;
+/** Native new tabs keep navigation in memory so the omnibox stays a new-tab field. */
+export default function AppRoute({ nativeNewTab = false }: { nativeNewTab?: boolean }) {
+  const [router] = useState(() =>
+    nativeNewTab
+      ? createMemoryRouter(routes, { initialEntries: ['/home'] })
+      : createHashRouter(routes),
+  );
+  const { themeTypeConfig } = useContext(GlobalContext);
+  return (
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: themeTypeConfig.type === 'dark' ? '#8150c4' : '#673ab7',
+          controlHeight: 40,
+          colorBorder: '#d8d3e0',
+          borderRadius: 8,
+          fontFamily: "Lexend, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
+        },
+        components: {
+          Modal: { borderRadiusLG: 12 },
+          Drawer: { paddingLG: 24 },
+        },
+      }}
+    >
+      <RouterProvider router={router} />
+    </ConfigProvider>
+  );
 }

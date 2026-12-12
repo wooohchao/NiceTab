@@ -1,4 +1,6 @@
 const zhCN = {
+  'snapshots.details': '快照详情',
+  'snapshots.ungrouped': '未分组',
   'snapshots.title': '快照',
   'snapshots.manual': '手动快照',
   'snapshots.scheduled': '定时快照',

@@ -13,10 +13,15 @@ The extension follows WXT's entrypoint-based architecture with these key directo
 - **entrypoints/options/** hosts the dashboard and its routes for saved tabs, settings, import/export, sync, the recycle bin and snapshots.
 - **entrypoints/content/** mounts global search and the send-target dialog inside a Shadow DOM on web pages.
 - **entrypoints/common/** contains shared UI components, hooks, browser operations and storage utilities.
-- **entrypoints/nice-newtab/**: Custom new-tab UI; background redirects browser new-tab URLs according to settings
+- **entrypoints/newtab/**: Native new-tab override; keeps the browser New Tab title, renders the workbench with an in-memory router or the custom new-tab UI according to settings, and returns browser-native selections to their built-in page. Background tab listeners no longer redirect new tabs.
+- **entrypoints/nice-newtab/**: Custom starred-group new-tab UI, reused by the native entry.
 - **entrypoints/types/**: TypeScript type definitions for the entire extension
 
 The dashboard, popup, new-tab page and content script each mount their own `Root` for theme, locale and messages. The dashboard and popup both render tab-group actions with `ActionBtnList`. The home page supplies actions for saved groups, while the popup supplies actions for live browser groups. Within the dashboard, several routes share `entrypoints/options/components/SidebarLayout.tsx` and apply their own styles.
+
+### Native Chrome Bookmarks
+
+The `entrypoints/options/bookmarks/` route uses `browser.bookmarks` directly and is separate from `tabListUtils` and NiceTab's saved groups. An explicit enable button requests the optional `bookmarks` permission within the user gesture. Chrome 134+ `folderType` identifies all local/account bookmark bars; mutations reread the tree, enforce scope and managed/root protection, and preserve IDs and native order. Bookmark and permission events refresh the page and are removed on unmount.
 
 ### Data Management
 
@@ -263,7 +268,7 @@ Opening saved tabs/groups uses `tabs.ts` for window selection, URL handling, gro
 
 `entrypoints/common/utils/importExport.ts` parses and formats supported external data; `tabListUtils.importTags()` applies append, merge, or overwrite semantics. UI lives in `entrypoints/options/importExport`.
 
-`entrypoints/common/storage/syncUtils.ts` handles GitHub/Gitee Gists; `entrypoints/common/storage/syncWebDAVUtils.ts` handles WebDAV. Both expose manual/automatic pull and push with merge or force modes. Merge retains content rather than propagating deletions; force replaces the destination data. Settings inclusion depends on configuration. Remote backup and error handling belong to the respective implementations, not a universal transaction guarantee.
+`entrypoints/common/storage/syncUtils.ts` handles GitHub/Gitee Gists; `entrypoints/common/storage/syncWebDAVUtils.ts` handles WebDAV. Both expose manual/automatic pull and push with merge or force modes. Merge retains content rather than propagating deletions; force replaces the destination data. Settings inclusion depends on configuration. Remote backup and error handling belong to the respective implementations, not a universal transaction guarantee. Gist discovery accepts both woootab and legacy NiceTab default descriptions. File reads prefer current names and accept historical names; writes use the existing file key with a new filename to migrate within the same Gist. Main files are `woootab-{tabs,bookmarks,settings}.json`; recovery files add `.backup` before `.json`.
 
 `entrypoints/common/alarms/autoSyncAlarm.ts` schedules automatic sync. Tokens and endpoints are user configuration, not repository defaults.
 

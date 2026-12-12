@@ -1,4 +1,5 @@
-import type { TagItem } from '~/entrypoints/types';
+import type { Tabs } from 'wxt/browser';
+import type { TagItem, TabItem, SendTargetProps } from '~/entrypoints/types';
 
 import {
   INCOGNITO_TAB_LIST_WRITE_PREFIX,
@@ -26,6 +27,8 @@ export interface MergeTabGroupsParams {
 
 export type TabListWriteRequest =
   | { type: 'repair' }
+  | { type: 'saveToSourceGroup'; groupId: string; tab: TabItem }
+  | { type: 'saveContextTabs'; tabs: Tabs.Tab[]; target: SendTargetProps }
   | { type: 'remove'; groupIds: string[] }
   | ({ type: 'merge' } & MergeTabGroupsParams);
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import type { FormInstance } from 'antd';
-import { Form, Checkbox, Typography } from 'antd';
+import { Form, Checkbox, Typography, Button, Space } from 'antd';
+import { UpOutlined, DownOutlined, HolderOutlined } from '@ant-design/icons';
 import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import { reorderWithEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/reorder-with-edge';
 import {
@@ -18,9 +19,30 @@ import DndComponent from '~/entrypoints/common/components/DndComponent';
 const { CONTEXT_MENU_CONFIG } = ENUM_SETTINGS_PROPS;
 
 const StyledListWrapper = styled.div`
-  .contextmenu-checkbox-group {
-    width: 100%;
-    display: block;
+  @layer woootab-legacy {
+    .contextmenu-checkbox-group {
+      width: 100%;
+      display: block;
+      border: 1px solid var(--workspace-line, #e5e2eb);
+      border-radius: 8px;
+      overflow: clip;
+    }
+    .contextmenu-checkbox-group > div:last-child .contextmenu-checkbox {
+      border-bottom: 0;
+    }
+    .contextmenu-grip {
+      flex: 0 0 14px;
+      font-size: 14px;
+      color: var(--workspace-muted, #616875);
+      cursor: grab;
+    }
+    .contextmenu-checkbox > .nicetab-checkbox-wrapper {
+      flex: 1;
+      min-width: 0;
+    }
+    .contextmenu-checkbox > .nicetab-space {
+      flex-shrink: 0;
+    }
   }
 `;
 
@@ -51,7 +73,7 @@ export type DndMenuItemPropCallback = ({
 }) => void;
 
 export default function ContextMenuConfig({ form }: Props) {
-  const { locale } = useIntlUtls();
+  const { locale, $fmt } = useIntlUtls();
 
   const contextMenuConfig = Form.useWatch(CONTEXT_MENU_CONFIG, form);
 
@@ -154,9 +176,32 @@ export default function ContextMenuConfig({ form }: Props) {
             onDrop={handleMenuItemDrop}
           >
             <div className="contextmenu-checkbox">
+              <HolderOutlined className="contextmenu-grip" aria-hidden="true" />
               <Checkbox value={item.menuId}>
                 <Typography.Text>{item.name}</Typography.Text>
               </Checkbox>
+              <Space className="contextmenu-actions" size={8}>
+                {[-1, 1].map(direction => (
+                  <Button
+                    key={direction}
+                    type="text"
+                    aria-label={$fmt(direction < 0 ? 'common.moveUp' : 'common.moveDown')}
+                    icon={direction < 0 ? <UpOutlined /> : <DownOutlined />}
+                    disabled={index + direction < 0 || index + direction >= list.length}
+                    onClick={() => {
+                      const next = [...list];
+                      const [row] = next.splice(index, 1);
+                      next.splice(index + direction, 0, row);
+                      setList(next);
+                      form.setFieldValue(
+                        CONTEXT_MENU_CONFIG,
+                        next.map(item => omit(item, ['name'])),
+                      );
+                      eventEmitter.emit('settings:values-change');
+                    }}
+                  />
+                ))}
+              </Space>
             </div>
           </DndComponent>
         ))}

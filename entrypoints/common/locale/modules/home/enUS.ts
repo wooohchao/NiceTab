@@ -10,7 +10,7 @@ const enUS: Record<LocaleKey, string> = {
   'home.treeNodeBatch.open.current': 'Open in Current Window',
   'home.treeNodeBatch.open.newWindow': 'Open in New Window',
   'home.treeNodeBatch.open.incognito': 'Open in New Incognito Window',
-  'home.treeNodeBatch.incognitoPermission': 'Allow NiceTab to run in incognito windows in your extension settings first',
+  'home.treeNodeBatch.incognitoPermission': 'Allow woootab to run in incognito windows in your extension settings first',
   'home.treeNodeBatch.failed': 'Action incomplete. Unprocessed items have been kept. Please try again.',
   'home.treeNodeBatch.opening': 'Opening tabs…',
   'home.treeNodeBatch.helperNoTask': 'No pending task. You can close this page.',
@@ -127,7 +127,7 @@ const enUS: Record<LocaleKey, string> = {
     <li>When opening a tab group, each of the tabs within the tab group will be opened in the browser. If the "Automatically remove tabs from list when opening tabs or tab group" setting is enabled, the tabs will be removed from the list after they are opened.</li>
     <li>
       <strong>Left Click</strong>: this will open a new tab and jump to it.<br>
-      <strong>Alt + Left Click</strong>: this will silently open a new tab and stay on the NiceTab page.
+      <strong>Alt + Left Click</strong>: this will silently open a new tab and stay on the woootab page.
       You can modify the preference settings to adjust your click behavior.
     </li>
     <li>The "Ascending" and "Descending" only work for unstarred tab groups in the current category.</li>
@@ -151,7 +151,7 @@ const enUS: Record<LocaleKey, string> = {
   'home.tip.tooManyTabs':
     'The number of tabs exceeds the set value, enabling virtual scrolling.',
   'home.tip.addScope':
-    'The next version will add new features that require additional authorization. Once the new version is released, the NiceTab extension will be automatically disabled. If you want to continue using it, please manually enable it.',
+    'The next version will add new features that require additional authorization. Once the new version is released, the woootab extension will be automatically disabled. If you want to continue using it, please manually enable it.',
   'home.tip.multiSelection': 'Shift multi-select: Step1, Shift + Click A (got highlighted A); Step2, Shift + Click B (A to B selected). It is also applicable to the tab list in the middle of the page',
 
   'recycleBin.tip.autoClear':

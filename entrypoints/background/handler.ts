@@ -1,29 +1,19 @@
 import { Tabs } from 'wxt/browser';
 import { debounce } from 'lodash-es';
 import tabUtils from '~/entrypoints/common/tabs';
-import {
-  themeUtils,
-  settingsUtils,
-  stateUtils,
-  snapshotUtils,
-} from '~/entrypoints/common/storage';
+import { settingsUtils, stateUtils, snapshotUtils } from '~/entrypoints/common/storage';
 
+import { getSiteIconState } from '~/entrypoints/common/siteIcons';
 import { putFavicon, MAX_DATA_URL_LENGTH } from '~/entrypoints/common/utils/faviconDb';
 import {
-  defaultThemeColorName,
-  getThemeColorHex,
   // TAB_EVENTS,
   ENUM_SETTINGS_PROPS,
   POPUP_MODULE_NAMES,
   BROWSER_ACTION_API_NAME,
 } from '~/entrypoints/common/constants';
 
-const {
-  SHOW_OPENED_TAB_COUNT,
-  POPUP_MODULE_DISPLAYS,
-  NEW_TAB_DISPLAY,
-  RESTORE_SNAPSHOT_AFTER_BROWSER_LAUNCH,
-} = ENUM_SETTINGS_PROPS;
+const { POPUP_MODULE_DISPLAYS, RESTORE_SNAPSHOT_AFTER_BROWSER_LAUNCH } =
+  ENUM_SETTINGS_PROPS;
 
 // 初始化 popup 交互
 export async function initPopup() {
@@ -40,19 +30,8 @@ export async function initPopup() {
 
 // 设置插件图标徽标
 export async function setBadge() {
-  const settings = await settingsUtils.getSettings();
-  const themeData = await themeUtils.getThemeData();
-  const tabs = await tabUtils.getAllTabs();
-  if (!settings[SHOW_OPENED_TAB_COUNT]) {
-    browser[BROWSER_ACTION_API_NAME].setBadgeText?.({ text: '' });
-  } else {
-    browser[BROWSER_ACTION_API_NAME].setBadgeText({ text: String(tabs.length || 0) });
-  }
-  browser[BROWSER_ACTION_API_NAME].setBadgeTextColor({ color: '#fff' });
-  browser[BROWSER_ACTION_API_NAME].setBadgeBackgroundColor({
-    // 徽标在浏览器工具条上，不跟随页面主题，固定使用亮色主题色
-    color: getThemeColorHex(themeData?.colorName || defaultThemeColorName, 'light'),
-  });
+  // Clear badges saved by older builds, including users with the legacy setting enabled.
+  await browser[BROWSER_ACTION_API_NAME].setBadgeText({ text: '' });
 }
 
 /* ----------- 设置页面标题 start ------------- */
@@ -156,6 +135,10 @@ async function setFaviconOnUpdated(
   const faviconUrl = changeInfo.favIconUrl || tab.favIconUrl;
   if (!faviconUrl || !isValidFaviconUrl(faviconUrl)) return;
 
+  // User-selected icons are overlays, never candidates for the site's original-icon cache.
+  const iconState = await getSiteIconState();
+  if (iconState.knownIcons.includes(faviconUrl)) return;
+
   // 同一个 origin 的图标没有变化时不重复写入
   if (savedFaviconMap.get(origin) === faviconUrl) return;
   savedFaviconMap.set(origin, faviconUrl);
@@ -223,60 +206,9 @@ export async function initTabsUpdateListener() {
   browser.tabGroups?.onMoved?.addListener(autoCreateSnapshot);
 }
 
-/* ----------- 新标签页重定向 start ------------- */
-async function handleNewTabRedirect(tabId: number | undefined, url: string) {
-  if (!tabId || !url) return;
-
-  const newTabPatterns = [
-    'chrome://newtab/',
-    'edge://newtab/',
-    'about:newtab',
-    'about:privatebrowsing',
-  ];
-
-  const matches = newTabPatterns.some(
-    pattern => url === pattern || url.startsWith(pattern),
-  );
-  if (!matches) return;
-
-  const settings = await settingsUtils.getSettings();
-  const display = settings[NEW_TAB_DISPLAY];
-
-  if (display === 'homePage') {
-    browser.tabs.update(tabId, { url: browser.runtime.getURL('/options.html#/home') });
-  } else if (display === 'niceNewtab') {
-    browser.tabs.update(tabId, { url: browser.runtime.getURL('/nice-newtab.html') });
-  }
-}
-
-async function handleNewTabCreated(tab: Tabs.Tab) {
-  const url = tab.url || tab.pendingUrl || '';
-  await handleNewTabRedirect(tab.id, url);
-}
-
-async function handleNewTabUpdated(
-  tabId: number,
-  changeInfo: Tabs.OnUpdatedChangeInfoType,
-) {
-  if (changeInfo.status === 'loading') {
-    const url = changeInfo.url || '';
-    await handleNewTabRedirect(tabId, url);
-  }
-}
-
-// 新标签页重定向监听（不使用chrome_url_overrides，根据settings配置项进行控制）
-export async function initNewTabRedirectListener() {
-  browser.tabs.onCreated.removeListener(handleNewTabCreated);
-  browser.tabs.onUpdated.removeListener(handleNewTabUpdated);
-  browser.tabs.onCreated.addListener(handleNewTabCreated);
-  browser.tabs.onUpdated.addListener(handleNewTabUpdated);
-}
-/* ----------- 新标签页重定向 end ------------- */
-
 export default {
   setBadge,
   initPopup,
   initTabsUpdateListener,
-  initNewTabRedirectListener,
   initTabEventListener,
 };

@@ -29,10 +29,11 @@ import {
 } from '~/entrypoints/common/constants';
 import { getCreatedIntl } from '~/entrypoints/common/locale';
 import Store from './instanceStore';
+import { captureBookmarkSnapshot, importSyncedBookmarks } from './bookmarkSync';
 
-type ModuleType = 'tabList' | 'settings';
+type ModuleType = 'tabList' | 'settings' | 'bookmarks';
 
-const { REMOTE_SYNC_WITH_SETTINGS } = ENUM_SETTINGS_PROPS;
+const { REMOTE_SYNC_WITH_SETTINGS, REMOTE_SYNC_WITH_BOOKMARKS } = ENUM_SETTINGS_PROPS;
 
 // 通用超时包装方法
 async function withTimeout<T>(
@@ -64,6 +65,7 @@ export default class syncWebDAVUtils {
   fileNameConfig: Record<ModuleType, string> = {
     tabList: '__NiceTab_web_dav__.json',
     settings: '__NiceTab_settings_web_dav__.json',
+    bookmarks: '__NiceTab_bookmarks_web_dav__.json',
   };
 
   // 备份相关配置
@@ -71,6 +73,7 @@ export default class syncWebDAVUtils {
   fileNameBackupConfig: Record<ModuleType, string> = {
     tabList: '__NiceTab_web_dav__.bak.json',
     settings: '__NiceTab_settings_web_dav__.bak.json',
+    bookmarks: '__NiceTab_bookmarks_web_dav__.bak.json',
   };
 
   constructor() {
@@ -179,6 +182,8 @@ export default class syncWebDAVUtils {
       errorMsg = FETCH_ERROR.NETWORK_ERROR;
     }
 
+    if (errorMsg.startsWith('sync.bookmarks.'))
+      return createdIntl.formatMessage({ id: errorMsg });
     const messageItem = fetchErrorMessageOptions.find(item => errorMsg === item.type);
     if (messageItem?.messageId) {
       return createdIntl.formatMessage({ id: messageItem.messageId });
@@ -278,7 +283,8 @@ export default class syncWebDAVUtils {
     // 使用用户自定义的目录和文件名，如果没有则使用默认值
     const directory = configItem.directory || this.webDAVDirectory;
     let fileName =
-      configItem[`filename_${moduleType}`]?.trim?.() || this.fileNameConfig[moduleType];
+      (moduleType !== 'bookmarks' && configItem[`filename_${moduleType}`]?.trim?.()) ||
+      this.fileNameConfig[moduleType];
 
     if (options?.useDefault) {
       fileName = this.fileNameConfig[moduleType];
@@ -291,7 +297,8 @@ export default class syncWebDAVUtils {
   getBackupFilepath(moduleType: ModuleType, configItem: SyncConfigItemWebDAVProps) {
     const directory = configItem.bakDirectory || this.webDAVBackupDirectory;
     let fileName =
-      configItem[`filename_${moduleType}_bak`]?.trim?.() ||
+      (moduleType !== 'bookmarks' &&
+        configItem[`filename_${moduleType}_bak`]?.trim?.()) ||
       this.fileNameBackupConfig[moduleType];
 
     return `${directory?.replace(/\/$/, '') || ''}/${fileName}`;
@@ -299,6 +306,10 @@ export default class syncWebDAVUtils {
 
   // 备份远程数据（在推送成功后调用）
   async backupRemoteData(client: WebDAVClient, configItem: SyncConfigItemWebDAVProps) {
+    const localSettings = await Store.settingsUtils.getSettings();
+    const mustBackupBookmarks = !!(await captureBookmarkSnapshot(
+      !!localSettings[REMOTE_SYNC_WITH_BOOKMARKS],
+    ));
     try {
       const filepath = this.getRemoteFilepath('tabList', configItem);
       const settingsFilepath = this.getRemoteFilepath('settings', configItem);
@@ -317,8 +328,16 @@ export default class syncWebDAVUtils {
         );
       }
 
+      const bookmarkPath = this.getRemoteFilepath('bookmarks', configItem);
+      if (await withTimeout(() => client.exists(bookmarkPath))) {
+        await withTimeout(signal =>
+          client.copyFile(bookmarkPath, this.getBackupFilepath('bookmarks', configItem), {
+            signal,
+          }),
+        );
+      }
+
       // 备份设置文件
-      const localSettings = await Store.settingsUtils.getSettings();
       if (localSettings[REMOTE_SYNC_WITH_SETTINGS]) {
         const isSettingsExists = await withTimeout(() => client.exists(settingsFilepath));
         if (isSettingsExists) {
@@ -328,7 +347,8 @@ export default class syncWebDAVUtils {
         }
       }
     } catch (error) {
-      // 备份失败不影响主流程
+      if (mustBackupBookmarks) throw error;
+      // 未写入书签时保留旧列表备份的错误处理。
       console.error('备份远程数据失败:', error);
     }
   }
@@ -342,6 +362,7 @@ export default class syncWebDAVUtils {
     const localSettings = await Store.settingsUtils.getSettings();
     const filepath = this.getRemoteFilepath('tabList', configItem);
     const settingsFilepath = this.getRemoteFilepath('settings', configItem);
+    const bookmarkPath = this.getRemoteFilepath('bookmarks', configItem);
 
     if (
       syncType === syncTypeMap.MANUAL_PUSH_FORCE ||
@@ -352,6 +373,15 @@ export default class syncWebDAVUtils {
       const result = await withTimeout((signal: AbortSignal) =>
         client.putFileContents(filepath, localContent, { signal }),
       );
+      const bookmarks = await captureBookmarkSnapshot(
+        !!localSettings[REMOTE_SYNC_WITH_BOOKMARKS],
+      );
+      if (bookmarks) {
+        const written = await withTimeout(signal =>
+          client.putFileContents(bookmarkPath, JSON.stringify(bookmarks), { signal }),
+        );
+        if (!written) throw new Error('sync.bookmarks.writeFailed');
+      }
       await this.handleSyncResult(configItem.key, syncType, result);
 
       if (localSettings[REMOTE_SYNC_WITH_SETTINGS]) {
@@ -363,6 +393,19 @@ export default class syncWebDAVUtils {
       }
 
       return;
+    }
+
+    if (
+      localSettings[REMOTE_SYNC_WITH_BOOKMARKS] &&
+      (await browser.permissions.contains({ permissions: ['bookmarks'] })) &&
+      (await withTimeout(() => client.exists(bookmarkPath)))
+    ) {
+      const content = await withTimeout(signal =>
+        client.getFileContents(bookmarkPath, { format: 'text', signal }),
+      );
+      if (typeof content !== 'string' || !content)
+        throw new Error('sync.bookmarks.invalid');
+      await importSyncedBookmarks(true, content, syncType);
     }
 
     let remoteFileContent = '';
@@ -443,6 +486,8 @@ export default class syncWebDAVUtils {
             }),
           );
         }
+        settings[REMOTE_SYNC_WITH_BOOKMARKS] =
+          !!localSettings[REMOTE_SYNC_WITH_BOOKMARKS];
         await Store.settingsUtils.setSettings(settings);
         sendRuntimeMessage({ msgType: 'setLocale', data: { locale: settings.language } });
       } catch (error) {
@@ -461,6 +506,15 @@ export default class syncWebDAVUtils {
       const result = await withTimeout((signal: AbortSignal) =>
         client.putFileContents(filepath, localContent, { signal }),
       );
+      const bookmarks = await captureBookmarkSnapshot(
+        !!localSettings[REMOTE_SYNC_WITH_BOOKMARKS],
+      );
+      if (bookmarks) {
+        const written = await withTimeout(signal =>
+          client.putFileContents(bookmarkPath, JSON.stringify(bookmarks), { signal }),
+        );
+        if (!written) throw new Error('sync.bookmarks.writeFailed');
+      }
       await this.handleSyncResult(configItem.key, syncType, result);
     } else {
       await this.handleSyncResult(configItem.key, syncType, true);

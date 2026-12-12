@@ -1,0 +1,478 @@
+[
+  {
+    "file": "gitea.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "environment.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "collaboration.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "workbench.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "opendesign.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2710,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "github.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      3206,
+      564,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "star.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      716,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "document.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      716,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "calendar.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      1730,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "newsnow.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      1730,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "bilibili.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      1730,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "reddit.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2710,
+      1730,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "youtube.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      3206,
+      1730,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "x.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      1882,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "zhihu.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      1882,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "bestblogs.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      1882,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "hellogithub.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      1882,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "claude.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      2220,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "chatgpt.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      2220,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "gemini.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      2220,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "stitch.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      2220,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "deepseek.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "openai.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "bigmodel.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "volcengine.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "aliyun.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2710,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "minimax.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      3206,
+      2558,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "sign-in.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      726,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "twitterapi.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1222,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "getxapi.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1718,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "brave.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2214,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "minimax-login.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      2710,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "mistral.png",
+    "source": "../../image.png",
+    "author": "用户提供的界面截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      3206,
+      2710,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  },
+  {
+    "file": "google.png",
+    "source": "../../image-2.png",
+    "author": "用户提供的书签栏截图，品牌标识归各自权利人所有",
+    "license": "仅用于本次界面设计参考",
+    "crop": [
+      1470,
+      750,
+      48,
+      48
+    ],
+    "width": 48,
+    "height": 48
+  }
+]

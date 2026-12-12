@@ -15,7 +15,7 @@ export default defineConfig({
     plugins: [svgr({ svgrOptions: { icon: true } }), /* injectBgColorPlugin() */],
   } as WxtViteConfig),
   manifest: {
-    name: 'Nice Tab Manager',
+    name: 'woootab',
     permissions: [
       'storage',
       'tabs',
@@ -26,6 +26,7 @@ export default defineConfig({
       ...(isFirefox ? [] : ['tabGroups', 'commands', 'favicon']),
     ],
     optional_permissions: [
+      'bookmarks',
       ...(isFirefox ? ["tabGroups"] : []),
     ],
     homepage_url: 'https://github.com/web-dahuyou/NiceTab',

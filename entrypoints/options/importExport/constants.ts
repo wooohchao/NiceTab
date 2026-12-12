@@ -10,7 +10,7 @@ export const initialValues = {
 export const formatTypeOptions: FormatTypeOptionItem[] = [
   {
     type: 1,
-    label: 'NiceTab',
+    label: 'woootab / NiceTab',
     funcName: 'niceTab',
     extname: 'json',
     fileType: 'application/json',

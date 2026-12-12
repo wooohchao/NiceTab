@@ -1,0 +1,55 @@
+export default {
+  'siteIcons.change': 'Изменить значок',
+  'siteIcons.back': 'Назад к вкладкам',
+  'siteIcons.target': 'Целевая страница',
+  'siteIcons.scope': 'Область действия',
+  'siteIcons.site': 'Весь сайт',
+  'siteIcons.page': 'Эта страница',
+  'siteIcons.custom': 'Свой шаблон',
+  'siteIcons.pattern': 'Шаблон URL',
+  'siteIcons.example': 'Пример: https://example.com/* (* — любые символы)',
+  'siteIcons.matches': 'Совпадает с этой страницей',
+  'siteIcons.notMatches': 'Не совпадает с этой страницей',
+  'siteIcons.invalidPattern': 'Введите допустимый шаблон HTTP(S) URL',
+  'siteIcons.priority':
+    'Приоритет: страница > шаблон > сайт; в одной области действует последнее правило.',
+  'siteIcons.choose': 'Выбрать значок',
+  'siteIcons.upload': 'Загрузить изображение',
+  'siteIcons.uploadHint':
+    'PNG, JPEG, WebP, GIF или ICO, до 2 МБ; преобразуется в PNG 64px.',
+  'siteIcons.random': 'Случайный значок',
+  'siteIcons.save': 'Сохранить значок',
+  'siteIcons.cancel': 'Отмена',
+  'siteIcons.restore': 'Удалить правило / восстановить значок',
+  'siteIcons.restoreDefault': 'По умолчанию',
+  'siteIcons.selectedIcon': 'Выбранный значок',
+  'siteIcons.currentRule': 'Текущее правило',
+  'siteIcons.noRule': 'Используется значок сайта',
+  'siteIcons.localOnly':
+    'Хранится только локально; не синхронизируется с вкладками/закладками.',
+  'siteIcons.saved': 'Значок сохранён',
+  'siteIcons.failed': 'Не удалось выполнить действие. Повторите попытку.',
+  'siteIcons.unsupported': 'Браузер запрещает изменять значок этой страницы.',
+  'siteIcons.loading': 'Чтение страницы…',
+  'siteIcons.unsupportedImage':
+    'Выберите PNG, JPEG, WebP, GIF или ICO. SVG/HTML не поддерживаются.',
+  'siteIcons.imageTooLarge': 'Размер изображения не должен превышать 2 МБ.',
+  'siteIcons.decodeFailed': 'Не удалось декодировать изображение. Выберите другой файл.',
+  'siteIcons.targetChanged':
+    'Страница закрыта или перешла на другой адрес. Выберите её снова.',
+  'siteIcons.pageUnavailable': 'Нет доступа к странице. Обновите её и повторите попытку.',
+  'siteIcons.storageFailed': 'Не удалось сохранить локально. Повторите попытку.',
+  'siteIcons.invalidImage': 'Выберите допустимый значок.',
+  'siteIcons.builtinLabel': 'Значок {number}',
+  'siteIcons.inherited': 'Используется следующее подходящее правило.',
+  'siteIcons.manageRules': 'Сохранённые правила ({count})',
+  'siteIcons.editRule': 'Изменить правило: {pattern}',
+  'siteIcons.deleteRule': 'Удалить правило: {pattern}',
+  'siteIcons.editing':
+    'Изменяется правило; сохранение заменит исходное правило этой области.',
+  'siteIcons.newRule':
+    'Сохранить правило для этой области; правила других областей сохранятся.',
+  'siteIcons.deleted': 'Правило удалено.',
+  'siteIcons.iconBlocked':
+    'Браузер не принял значок, возможно, из-за политики безопасности страницы. Изменение отменено, правило не сохранено.',
+};

@@ -95,12 +95,12 @@ export default function TagNode({
         align="center"
         split={<Divider type="vertical" style={{ background: token.colorBorder }} />}
       >
-        <span className="action-btn" onClick={openConfirmModal}>
+        <button type="button" className="action-btn" onClick={openConfirmModal}>
           {$fmt('home.tag.remove')}
-        </span>
-        <span className="action-btn" onClick={openRecoverModal}>
+        </button>
+        <button type="button" className="action-btn" onClick={openRecoverModal}>
           {$fmt('home.tag.recover')}
-        </span>
+        </button>
       </Space>
 
       {/* 删除提示 */}

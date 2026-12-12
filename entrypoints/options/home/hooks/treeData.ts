@@ -140,7 +140,7 @@ export function useTreeData() {
         },
         () => {
           // 清除urlParams上的tagId和groupId
-          setSearchParams({});
+          setSearchParams({}, { replace: true });
         },
       );
     },

@@ -4,10 +4,12 @@ import styled from 'styled-components';
 import type { HotkeyItem } from '~/entrypoints/types';
 
 const StyledTableWrapper = styled.div`
-  .hotkey-key {
-    padding: 2px 8px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+  @layer woootab-legacy {
+    .hotkey-key {
+      padding: 2px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
   }
 `;
 

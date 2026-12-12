@@ -1,6 +1,7 @@
 import { LocaleKey } from './zhCN';
 
 const zhTW: Record<LocaleKey, string> = {
+  'newtab.title': '新分頁',
   'newtab.searchEngine': '搜尋引擎',
   'newtab.manageEngines': '管理搜尋引擎',
   'newtab.engineUrl': '網址格式（用 "%s" 代替搜尋詞）',
@@ -10,7 +11,7 @@ const zhTW: Record<LocaleKey, string> = {
   'newtab.searchPlaceholder': '輸入搜尋詞或網址',
   'newtab.addTab': '創建分頁',
   'newtab.noGroups': '暫無星標的標籤組',
-  'newtab.noGroupsDesc': 'NiceTab管理後台中星標的標籤組，會在新標籤頁中顯示。',
+  'newtab.noGroupsDesc': 'woootab管理後台中星標的標籤組，會在新標籤頁中顯示。',
 };
 
 export default zhTW;

@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, useMemo, memo, useCallback } from 'react';
 import { theme, message, Modal, Checkbox, Spin, Skeleton } from 'antd';
-import type { CheckboxProps } from 'antd';
 import {
   DeleteOutlined,
-  LockFilled,
-  StarFilled,
+  FolderOutlined,
   ExportOutlined,
   SendOutlined,
   CopyOutlined,
+  MoreOutlined,
 } from '@ant-design/icons';
 import copyToClipboard from 'copy-to-clipboard';
 
@@ -27,13 +26,16 @@ import DndComponent, {
   type OnSourceDropCallback,
   type DraggableStateItem,
 } from '~/entrypoints/common/components/DndComponent';
-import DropComponent from '~/entrypoints/common/components/DropComponent';
 import type { OpenMode } from '~/entrypoints/common/openUtils';
-import ActionBtnList, {
+import ActionDropdown from '~/entrypoints/common/components/ActionDropdown';
+import {
+  toMenuItems,
   type ActionOptionItem,
 } from '~/entrypoints/common/components/ActionBtnList';
 
 import EditInput from '../components/EditInput';
+import WorkbenchIcon from '../components/WorkbenchIcon';
+import CardDropGrid from '../components/CardDropGrid';
 
 import { HomeContext } from './hooks/treeData';
 import { eventEmitter } from './hooks/homeCustomEvent';
@@ -42,7 +44,6 @@ import {
   StyledGroupWrapper,
   StyledGroupStickyHeader,
   StyledGroupHeader,
-  StyledTabActions,
   StyledTabListWrapper,
 } from './TabGroup.styled';
 import type {
@@ -77,6 +78,7 @@ type TabGroupProps = GroupItem & {
   allowTabActions?: TabActionName[];
   selected?: boolean;
   actionBtnStyle?: ActionBtnStyle;
+  view?: 'grid' | 'list';
   onChange?: (data: Partial<GroupItem>) => void;
   onRemove?: () => void;
   onCreate?: (tagId: string, groupId: string, pos: 'before' | 'after') => void;
@@ -107,7 +109,7 @@ function TabGroup({
   allowTabActions = defaultTabActions,
   canDrag = true,
   canDrop = true,
-  actionBtnStyle = 'icon',
+  view = 'grid',
   onChange,
   onRemove,
   onCreate,
@@ -126,6 +128,7 @@ function TabGroup({
   const groupRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
   const [selectedTabIds, setSelectedTabIds] = useState<string[]>([]);
+  const [collapsed, setCollapsed] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [dedupModalVisible, setDedupModalVisible] = useState(false);
   const [recoverModalVisible, setRecoverModalVisible] = useState(false);
@@ -210,25 +213,6 @@ function TabGroup({
   const selectedTabs = useMemo(() => {
     return tabList?.filter(tab => selectedTabIds.includes(tab.tabId)) || [];
   }, [tabList, selectedTabIds]);
-  // 是否全选
-  const isAllChecked = useMemo(() => {
-    return tabList.length > 0 && selectedTabIds.length === tabList.length;
-  }, [tabList, selectedTabIds]);
-
-  // 全选框 indeterminate 状态
-  const checkAllIndeterminate = useMemo(() => {
-    return selectedTabIds.length > 0 && selectedTabIds.length < tabList.length;
-  }, [tabList, selectedTabIds]);
-  // 全选
-  const handleSelectAll: CheckboxProps['onChange'] = e => {
-    const checked = e.target.checked;
-    if (checked) {
-      setSelectedTabIds(tabList.map(tab => tab.tabId));
-    } else {
-      setSelectedTabIds([]);
-    }
-  };
-
   const handleTabGroupRemove = () => {
     setModalVisible(false);
     onRemove?.();
@@ -427,7 +411,7 @@ function TabGroup({
     ],
   );
 
-  const { groupActions } = useGroupActions({
+  const { getGroupActionOptions } = useGroupActions({
     groupId,
     tagId,
     tagLocked,
@@ -437,6 +421,10 @@ function TabGroup({
     allowGroupActions,
     onAction: handleGroupAction,
   });
+
+  const groupOptions = getGroupActionOptions();
+  const openOption = groupOptions.find(item => item.key === 'restore');
+  const moreGroupOptions = toMenuItems(groupOptions);
 
   const selectedTabsActions: ActionOptionItem[] = useMemo(() => {
     const actionMap = tabsActionOptions.reduce(
@@ -502,9 +490,6 @@ function TabGroup({
   /* 下面是分段加载相关 */
   const [rendering, setRendering] = useState(true);
   const [loading, setLoading] = useState(true);
-  const tabListHeight = useMemo(() => {
-    return tabList.length * 28 || 20;
-  }, [tabList]);
 
   const [blockIndex, setBlockIndex] = useState<number>(1);
   const tabListLocal = useMemo(() => {
@@ -536,39 +521,58 @@ function TabGroup({
   return (
     <>
       <StyledGroupWrapper
-        className={classNames('tab-group-wrapper', isLocked && 'locked')}
+        className={classNames(
+          'tab-group-wrapper group-section',
+          isLocked && 'locked',
+          collapsed && 'collection-group-collapsed collapsed',
+        )}
         data-gid={groupId}
-        $bgColor={selected ? token.colorPrimaryBg : token.colorBgContainer}
+        $bgColor={token.colorBgContainer}
         ref={groupRef}
       >
         {/* 标签组 header + tab 操作区域（sticky 置顶） */}
         <StyledGroupStickyHeader
-          $bgColor={selected ? token.colorPrimaryBg : token.colorBgContainer}
+          className="group-sticky-header"
+          $bgColor={token.colorBgContainer}
         >
-          <StyledGroupHeader className="group-header select-none">
-            <div className="group-header-top">
-              {(isLocked || isStarred) && (
-                <div className="group-status-wrapper">
-                  {isLocked && (
-                    <LockFilled
-                      style={{ fontSize: '22px', color: token.colorPrimaryHover }}
-                    />
-                  )}
-                  {isStarred && (
-                    <StarFilled
-                      style={{ fontSize: '22px', color: token.colorPrimaryHover }}
-                    />
-                  )}
-                </div>
-              )}
+          <StyledGroupHeader
+            className="group-header group-heading select-none"
+            onClick={event => {
+              if (
+                event.defaultPrevented ||
+                !event.currentTarget.contains(event.target as Node) ||
+                (event.target as Element).closest('button, input, label, a') ||
+                !openOption ||
+                openOption.disabled
+              )
+                return;
+              onRestore?.();
+            }}
+          >
+            <div className="group-header-top group-identity">
               <div className="group-name-wrapper">
                 <EditInput
                   value={groupName || UNNAMED_GROUP}
+                  renameIcon={<WorkbenchIcon name="edit" />}
+                  renameClassName="icon-btn group-rename"
+                  renderReadonly={value => (
+                    <button
+                      type="button"
+                      className="group-toggle"
+                      aria-label={`${$fmt('workspace.openGroup')} ${groupName || UNNAMED_GROUP}`}
+                      disabled={!openOption || openOption.disabled}
+                      onClick={() => onRestore?.()}
+                      title={value}
+                    >
+                      <WorkbenchIcon name="folder" className="group-folder-icon" />
+                      <h2 className="text-readonly">{value}</h2>
+                    </button>
+                  )}
                   disabled={
                     !allowGroupActions.includes('rename') || tagLocked || isLocked
                   }
-                  maxWidth={240}
-                  fontSize={20}
+                  maxWidth={360}
+                  fontSize={18}
                   iconSize={16}
                   height={30}
                   onValueChange={value =>
@@ -576,71 +580,95 @@ function TabGroup({
                   }
                 ></EditInput>
               </div>
+              <button
+                type="button"
+                className={`icon-btn group-quick-toggle group-lock-toggle ${isLocked ? 'is-on' : ''}`}
+                aria-pressed={!!isLocked}
+                disabled={tagLocked || !allowGroupActions.includes('lock')}
+                title={$fmt(isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock')}
+                aria-label={$fmt(
+                  isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock',
+                )}
+                onClick={() => handleGroupAction('lock', groupId)}
+              >
+                {isLocked ? (
+                  <WorkbenchIcon name="lock" />
+                ) : (
+                  <WorkbenchIcon name="unlock" />
+                )}
+              </button>
+              <button
+                type="button"
+                className={`icon-btn group-quick-toggle group-star-toggle ${isStarred ? 'is-on' : ''}`}
+                aria-pressed={!!isStarred}
+                disabled={tagLocked || !allowGroupActions.includes('star')}
+                title={$fmt(isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star')}
+                aria-label={$fmt(
+                  isStarred ? 'home.tabGroup.unstar' : 'home.tabGroup.star',
+                )}
+                onClick={() => handleGroupAction('star', groupId)}
+              >
+                {isStarred ? (
+                  <WorkbenchIcon name="star" />
+                ) : (
+                  <WorkbenchIcon name="star" />
+                )}
+              </button>
+              {(moreGroupOptions.length > 0 || selectedTabIds.length > 0) && (
+                <ActionDropdown
+                  className="icon-btn"
+                  items={
+                    selectedTabIds.length
+                      ? [
+                          {
+                            key: 'selected',
+                            label: `${$fmt('common.select')} (${selectedTabIds.length})`,
+                            children: toMenuItems(selectedTabsActions),
+                          },
+                          ...moreGroupOptions,
+                        ]
+                      : moreGroupOptions
+                  }
+                  label={$fmt('common.more')}
+                >
+                  <WorkbenchIcon name="more" />
+                </ActionDropdown>
+              )}
+              <button
+                type="button"
+                className="icon-btn collection-group-toggle group-collapse"
+                aria-expanded={!collapsed}
+                aria-label={`${$fmt(collapsed ? 'common.expand' : 'common.collapse')} ${groupName}`}
+                onClick={() => setCollapsed(value => !value)}
+              >
+                <WorkbenchIcon name="chevron" />
+              </button>
+
               <div className="group-info">
-                <span className="tab-count" style={{ color: ENUM_COLORS.volcano }}>
-                  {$fmt({
-                    id: 'home.tab.count',
-                    values: { count: tabList?.length || 0 },
-                  })}
-                </span>
+                <span className="tab-count group-count">{tabList?.length || 0}</span>
                 <span className="group-create-time">{createTime || ''}</span>
               </div>
             </div>
-            <ActionBtnList
-              actionBtnStyle={actionBtnStyle}
-              {...groupActions}
-            ></ActionBtnList>
           </StyledGroupHeader>
-
-          {/* tab 选择、操作区域 */}
-          {tabList?.length > 0 && (
-            <StyledTabActions>
-              <div className="checkall-wrapper">
-                <Checkbox
-                  checked={isAllChecked}
-                  indeterminate={checkAllIndeterminate}
-                  disabled={tagLocked || isLocked}
-                  onChange={handleSelectAll}
-                ></Checkbox>
-                <span
-                  className="selected-count-text"
-                  style={{ color: ENUM_COLORS.volcano }}
-                >
-                  {`${selectedTabIds.length} / ${tabList?.length}`}
-                </span>
-              </div>
-              {selectedTabIds.length > 0 && (
-                <ActionBtnList
-                  actionBtnStyle={actionBtnStyle}
-                  outerList={selectedTabsActions}
-                  iconSize={14}
-                ></ActionBtnList>
-              )}
-            </StyledTabActions>
-          )}
         </StyledGroupStickyHeader>
 
         {/* tab 列表 */}
-        <DropComponent
-          data={{
-            index: 0,
-            groupId,
-            allowKeys: tabList?.length > 0 ? [] : [dndKey],
-          }}
-          canDrop={canDrop}
-          onDrop={handleTabItemDrop}
+        <StyledTabListWrapper
+          ref={tabListRef}
+          className={classNames('tab-list-wrapper', isLocked && 'locked')}
         >
-          <StyledTabListWrapper
-            ref={tabListRef}
-            className={classNames('tab-list-wrapper', isLocked && 'locked')}
-            style={{ minHeight: `${tabListHeight}px` }}
-          >
-            {rendering ? (
-              <Skeleton title={false} paragraph={{ rows: 3 }}></Skeleton>
-            ) : (
-              <Spin spinning={loading} size="large">
+          {rendering ? (
+            <Skeleton title={false} paragraph={{ rows: 3 }}></Skeleton>
+          ) : (
+            <Spin spinning={loading} size="large">
+              <CardDropGrid<DndTabItemProps>
+                dndKey={dndKey}
+                data={{ index: 0, groupId, dndKey }}
+                canDrop={!!canDrop && !tagLocked && !isLocked}
+                onDrop={handleTabItemDrop}
+              >
                 <Checkbox.Group
-                  className="tab-list-checkbox-group"
+                  className="tab-list-checkbox-group card-grid"
                   value={selectedTabIds}
                   disabled={tagLocked || isLocked}
                   onChange={setSelectedTabIds}
@@ -662,12 +690,16 @@ function TabGroup({
                           selectedTabIds.includes(draggingTabItem?.tabId!),
                       }}
                       dndKey={dndKey}
+                      cardPreview
+                      axis={view === 'list' ? 'vertical' : 'horizontal'}
                       mainField="tabId"
                       onDragStateChange={handleDragStateChange}
                       onDrop={handleTabItemDrop}
                       onSourceDrop={handleSourceTabItemDrop}
                     >
                       <TabListItem
+                        card
+                        selected={selectedTabIds.includes(tab.tabId!)}
                         key={tab.tabId || index}
                         tag={tag}
                         group={group}
@@ -681,14 +713,17 @@ function TabGroup({
                         onChange={handleTabChange}
                         onCopy={handleTabCopy}
                         onQuickSelect={handleTabQuickSelect}
+                        onMoveTo={tab =>
+                          openMoveToModal({ sourceTagId: tagId, groupId, tabs: [tab] })
+                        }
                       />
                     </DndComponent>
                   ))}
                 </Checkbox.Group>
-              </Spin>
-            )}
-          </StyledTabListWrapper>
-        </DropComponent>
+              </CardDropGrid>
+            </Spin>
+          )}
+        </StyledTabListWrapper>
       </StyledGroupWrapper>
 
       {messageContextHolder}

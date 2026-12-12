@@ -1,22 +1,7 @@
-import React, { useCallback, useState, memo, useRef } from 'react';
-import {
-  theme,
-  Space,
-  Checkbox,
-  Popover,
-  Dropdown,
-  Modal,
-  QRCode,
-  Typography,
-} from 'antd';
+import React, { useCallback, useState, memo, useRef, useContext } from 'react';
+import { theme, Checkbox, Popover, Modal, QRCode, Typography } from 'antd';
 import type { MenuProps, CheckboxProps } from 'antd';
-import {
-  CloseOutlined,
-  EditOutlined,
-  QrcodeOutlined,
-  MenuOutlined,
-  CopyOutlined,
-} from '@ant-design/icons';
+import { CloseOutlined, QrcodeOutlined, CopyOutlined } from '@ant-design/icons';
 
 import { tabTarget, type OpenMode } from '~/entrypoints/common/openUtils';
 import {
@@ -29,7 +14,12 @@ import { classNames, getOSInfo } from '~/entrypoints/common/utils';
 import { settingsUtils } from '~/entrypoints/common/storage';
 import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
 import { ENUM_COLORS, ENUM_SETTINGS_PROPS } from '~/entrypoints/common/constants';
-import { eventEmitter, useIntlUtls } from '~/entrypoints/common/hooks/global';
+import {
+  eventEmitter,
+  GlobalContext,
+  useIntlUtls,
+} from '~/entrypoints/common/hooks/global';
+import ActionDropdown from '~/entrypoints/common/components/ActionDropdown';
 import Favicon from '~/entrypoints/common/components/Favicon';
 
 import {
@@ -37,6 +27,7 @@ import {
   StyledTabTitle,
   StyledTabItemTooltip,
 } from './TabListItem.styled';
+import WorkbenchIcon from '../components/WorkbenchIcon';
 import TabItemEditModal from './TabItemEditModal';
 
 export type QuickSelectFunc = (tab: TabItem, selected?: boolean) => void;
@@ -45,9 +36,12 @@ type TabItemProps = TabItem & {
   tag: Pick<TagItem, 'isLocked' | 'isStarred'>;
   group: Pick<GroupItem, 'groupId' | 'isLocked' | 'isStarred'>;
   highlight?: boolean;
+  card?: boolean;
+  selected?: boolean;
   onRemove?: (tabs: TabItem[], afterOpen?: boolean) => void;
   onChange?: (data: TabItem) => void;
   onCopy?: (tabs: TabItem[]) => void;
+  onMoveTo?: (tab: TabItem) => void;
   onQuickSelect?: QuickSelectFunc;
 };
 
@@ -77,7 +71,7 @@ const TabItemTooltipMarkup = memo(function TabItemTooltipMarkup({
       </div>
       <div className="tooltip-item tooltip-url">
         <span className="label">{$fmt('common.url')}:</span>
-        <a className="link" href={tab.url} target="_blank" title={tab.url}>
+        <a className="link site-name" href={tab.url} target="_blank" title={tab.url}>
           {tab.url}
         </a>
       </div>
@@ -93,12 +87,16 @@ export default memo(function TabListItem({
   tag,
   group,
   highlight,
+  card = false,
+  selected = false,
   onRemove,
   onChange,
   onCopy,
+  onMoveTo,
   onQuickSelect,
 }: TabItemProps) {
   const { token } = theme.useToken();
+  const { themeTypeConfig } = useContext(GlobalContext);
   const { $fmt } = useIntlUtls();
   const [removeModal, removeContextHolder] = Modal.useModal();
   const [tooltipSwitch, setTooltipSwitch] = useState(false);
@@ -212,43 +210,60 @@ export default memo(function TabListItem({
       {
         key: 'edit',
         label: $fmt('common.edit'),
-        icon: <EditOutlined />,
+        icon: <WorkbenchIcon name="edit" />,
+        onClick: () => setModalVisible(true),
         disabled: tag?.isLocked || group.isLocked,
       },
       {
         key: 'copy',
         label: $fmt('common.copy'),
         icon: <CopyOutlined />,
+        onClick: () => onCopy?.([tab]),
         disabled: tag?.isLocked || group.isLocked,
+      },
+      ...(onMoveTo
+        ? [
+            {
+              key: 'move',
+              label: $fmt('bookmarks.move'),
+              icon: <WorkbenchIcon name="import" />,
+              disabled: tag?.isLocked || group.isLocked,
+              onClick: () => onMoveTo(tab),
+            },
+          ]
+        : []),
+      {
+        key: 'delete',
+        label: $fmt('common.remove'),
+        icon: <WorkbenchIcon name="trash" />,
+        danger: true,
+        disabled: tag?.isLocked || group.isLocked,
+        onClick: handleTabRemove,
       },
       {
         key: 'qrcode',
+        icon: <QrcodeOutlined />,
         label: (
           <Popover
             color="#fbfbfb"
             destroyTooltipOnHide
             content={<QRCode value={tab.url!} color="#000" bordered={false} />}
           >
-            <Space>
-              <QrcodeOutlined />
-              <Typography.Text>{$fmt('common.qrcode')}</Typography.Text>
-            </Space>
+            <Typography.Text>{$fmt('common.qrcode')}</Typography.Text>
           </Popover>
         ),
       },
     ],
-    [$fmt, tag?.isLocked, group.isLocked, tab.url, handleTabOpen],
-  );
-
-  const onMoreItemClick = useCallback<Required<MenuProps>['onClick']>(
-    ({ key }) => {
-      if (key === 'copy') {
-        onCopy?.([tab]);
-      } else if (key === 'edit') {
-        setModalVisible(true);
-      }
-    },
-    [tab, onCopy],
+    [
+      $fmt,
+      tag?.isLocked,
+      group.isLocked,
+      tab,
+      handleTabOpen,
+      handleTabRemove,
+      onCopy,
+      onMoveTo,
+    ],
   );
 
   const handleSelectChange = useCallback<Required<CheckboxProps>['onChange']>(
@@ -292,61 +307,149 @@ export default memo(function TabListItem({
   //   };
   // }, []);
 
+  const cardActions = (
+    <div
+      className={card ? 'tab-card-actions' : 'tab-row-actions'}
+      style={card ? undefined : { display: 'contents' }}
+    >
+      {!card && (
+        <>
+          {/* icon tab remove */}
+          <StyledActionIconBtn
+            as="button"
+            type="button"
+            aria-label={$fmt('common.remove')}
+            disabled={tag?.isLocked || group?.isLocked}
+            className="tab-item-btn btn-remove"
+            $size="16"
+            title={$fmt('common.remove')}
+            $hoverColor={ENUM_COLORS.red}
+            onClick={handleTabRemove}
+          >
+            <CloseOutlined />
+          </StyledActionIconBtn>
+          {/* checkbox */}
+          <Checkbox
+            aria-label={`${$fmt('common.select')} ${title || url}`}
+            className="checkbox-item card-check"
+            value={tab.tabId}
+            onChange={handleSelectChange}
+          ></Checkbox>
+        </>
+      )}
+      <ActionDropdown
+        items={moreItems || []}
+        label={$fmt('common.more')}
+        className="icon-btn tab-item-btn btn-more"
+      >
+        <WorkbenchIcon name="more" />
+      </ActionDropdown>
+    </div>
+  );
+  const cardContent = (
+    <div className={card ? 'card-main' : undefined}>
+      {/* icon tab favicon */}
+      <Favicon
+        pageUrl={tab.url!}
+        favIconUrl={tab.favIconUrl}
+        size={card ? 32 : 24}
+        backdrop={false}
+      ></Favicon>
+      {/* tab title */}
+      <StyledTabTitle className="tab-item-title site-copy">
+        <a
+          className="link site-name"
+          href={tab.url}
+          title={tab.title}
+          draggable={false}
+          onClick={onTabOpen}
+        >
+          {tab.title}
+        </a>
+        {card && (
+          <small className="tab-item-domain site-domain">
+            {(() => {
+              try {
+                return new URL(url || '').hostname || url;
+              } catch {
+                return url;
+              }
+            })()}
+          </small>
+        )}
+      </StyledTabTitle>
+    </div>
+  );
+
   return (
     <>
       <StyledTabItemWrapper
         className={classNames(
           'tab-list-item select-none',
+          card && 'tab-card organizable-card',
+          selected && 'selected',
           (tag?.isLocked || group?.isLocked) && 'locked',
         )}
         ref={tabRef}
+        style={
+          card
+            ? ({
+                '--tile-fill': (themeTypeConfig.type === 'dark'
+                  ? [
+                      '#33313a',
+                      '#2d3546',
+                      '#2e3a33',
+                      '#40342e',
+                      '#402f39',
+                      '#393044',
+                      '#2b3a40',
+                    ]
+                  : [
+                      '#f4f3f6',
+                      '#eff3fb',
+                      '#f0f6f0',
+                      '#fbf3ed',
+                      '#fcf1f5',
+                      '#f4effb',
+                      '#eef6f8',
+                    ])[
+                  Array.from(url || '').reduce(
+                    (hash, letter) => (hash * 31 + letter.charCodeAt(0)) >>> 0,
+                    0,
+                  ) % 7
+                ],
+              } as React.CSSProperties)
+            : undefined
+        }
+        onClick={
+          card
+            ? event => {
+                if (
+                  event.defaultPrevented ||
+                  !event.currentTarget.contains(event.target as Node) ||
+                  (event.target as Element).closest(
+                    'a, button, input, label, .tab-card-actions',
+                  )
+                )
+                  return;
+                onTabOpen(event);
+              }
+            : undefined
+        }
         data-id={tabId}
         $bgColor={highlight ? token.colorWarningHover : ''}
       >
-        {/* icon tab remove */}
-        <StyledActionIconBtn
-          className="tab-item-btn btn-remove"
-          $size="16"
-          title={$fmt('common.remove')}
-          $hoverColor={ENUM_COLORS.red}
-          onClick={handleTabRemove}
-        >
-          <CloseOutlined />
-        </StyledActionIconBtn>
-        {/* checkbox */}
-        <Checkbox
-          className="checkbox-item"
-          value={tab.tabId}
-          onChange={handleSelectChange}
-        ></Checkbox>
-        <Dropdown
-          menu={{ items: moreItems, onClick: onMoreItemClick }}
-          trigger={['click']}
-          destroyPopupOnHide
-        >
-          <StyledActionIconBtn
-            className="tab-item-btn btn-more"
-            $size="16"
-            title={$fmt('common.more')}
-          >
-            <MenuOutlined />
-          </StyledActionIconBtn>
-        </Dropdown>
-
-        {/* icon tab favicon */}
-        <Favicon pageUrl={tab.url!} favIconUrl={tab.favIconUrl}></Favicon>
-        {/* tab title */}
-        <StyledTabTitle className="tab-item-title">
-          <a
-            className="link"
-            href={tab.url}
-            title={tab.title}
-            draggable={false}
-            onClick={onTabOpen}
-          >
-            {tab.title}
-          </a>
-        </StyledTabTitle>
+        {card ? (
+          <>
+            {cardContent}
+            {cardActions}
+          </>
+        ) : (
+          <>
+            {cardActions}
+            {cardContent}
+          </>
+        )}
       </StyledTabItemWrapper>
 
       {/* 删除确认弹窗holder */}

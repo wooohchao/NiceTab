@@ -1,0 +1,80 @@
+/* Keep labels compact; complete values are available in the shared tooltip. */
+body :is(.brand-wordmark-text,
+  .nav-item>span,
+  .sidebar-caption>span,
+  .category-inbox>span:not(.count),
+  .category-name,
+  .group-name,
+  .tree-folder-name,
+  .tree-section-label>span,
+  .admin-side-link>span:not(.side-count),
+  .admin-side-label,
+  #admin-sidebar-title,
+  .collection-heading h1,
+  #admin-title,
+  .group-toggle h2,
+  .bookmark-group-label h2,
+  .folder-card-name,
+  .site-name,
+  .site-domain,
+  .panel-title h2,
+  .open-section-name,
+  .open-tab-name,
+  .panel-tools .checkbox-label>span,
+  .popup-header h2,
+  .popup-tab-name,
+  .popup-group-toggle>span:nth-child(2),
+  .icon-target strong,
+  .icon-target small,
+  .icon-pattern,
+  .icon-selection>span,
+  .snapshot-name h3,
+  .snapshot-name p,
+  .recycle-group-heading h3,
+  .recycle-group-heading p,
+  .recycle-tab>span,
+  .connection-info h2,
+  .dialog-detail strong,
+  .dialog-detail p,
+  #dialog-title,
+  .search-result-copy strong,
+  .search-result-copy small) {
+  display: block !important;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  -webkit-line-clamp: unset !important;
+}
+body :is(.site-copy, .snapshot-name, .snapshot-name>div, .recycle-group-heading>div,
+  .connection-info, .dialog-detail>div, .icon-target>div, .bookmark-group-label,
+  .popup-header h2, .group-toggle, .folder-open-button) { min-width: 0; }
+body .search-field input { min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+body .single-line-text:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 3px; }
+.full-text-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 10px 13px;
+  border: 1px solid var(--purple-line, #d9cbed);
+  border-radius: 10px;
+  background: var(--white, #fff);
+  color: var(--text, #263238);
+  box-shadow: 0 5px 24px #30204424;
+  font: 400 13px/1.65 "Workbench Lexend", "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.full-text-tooltip[hidden] { display: none !important; }
+.full-text-tooltip::backdrop { background: transparent; pointer-events: none; }

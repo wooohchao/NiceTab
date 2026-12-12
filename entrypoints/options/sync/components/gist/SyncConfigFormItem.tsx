@@ -14,7 +14,9 @@ type SyncConfigFormItemProps = {
 };
 
 const StyledLink = styled.div`
-  margin-bottom: 12px;
+  @layer woootab-legacy {
+    margin-bottom: 12px;
+  }
 `;
 
 const itemMap = {
@@ -49,7 +51,7 @@ export default function SyncConfigFormItem({ form, type }: SyncConfigFormItemPro
         <Divider className="divider" orientation="center">
           {itemMap?.[type]?.title} {$fmt('common.config')}
         </Divider>
-        <StyledLink>
+        <StyledLink className="connection-token-link">
           <a className="link" href={tokenSettingsPageUrls[type]} target="_blank">
             <LinkOutlined /> {$fmt('sync.getYourToken')}
           </a>
@@ -61,7 +63,7 @@ export default function SyncConfigFormItem({ form, type }: SyncConfigFormItemPro
             title: $fmt({ id: 'sync.tip.tokenChange', values: { type } }),
           })}
         >
-          <Input
+          <Input.Password
             ref={tokenInputRef}
             onChange={e =>
               form?.setFieldsValue({
@@ -74,10 +76,11 @@ export default function SyncConfigFormItem({ form, type }: SyncConfigFormItemPro
         </Form.Item>
         <Form.Item<SyncConfigProps>
           name={[type, 'filename']}
-          label={$fmt('common.filename')}
+          label={$fmt('sync.gist.description')}
+          tooltip={getFormTooltipOption({ title: $fmt('sync.gist.descriptionTip') })}
         >
           <Input
-            placeholder="__NiceTab_gist_key__"
+            placeholder="woootab-sync"
             onChange={e =>
               form?.setFieldsValue({
                 [type]: {
@@ -89,15 +92,15 @@ export default function SyncConfigFormItem({ form, type }: SyncConfigFormItemPro
         </Form.Item>
         <Form.Item<SyncConfigProps>
           name={[type, 'bakFilename']}
-          label={$fmt('sync.bakFilename')}
+          label={$fmt('sync.gist.backupDescription')}
           tooltip={getFormTooltipOption({ title: $fmt('sync.tip.bakFilenameGists') })}
         >
           <Input
-            placeholder="__NiceTab_gist_key_bak__"
+            placeholder="woootab-backup"
             onChange={e =>
               form?.setFieldsValue({
                 [type]: {
-                  bakFileName: e.target.value?.trim(),
+                  bakFilename: e.target.value?.trim(),
                 },
               })
             }
@@ -107,6 +110,7 @@ export default function SyncConfigFormItem({ form, type }: SyncConfigFormItemPro
         <Form.Item<SyncConfigProps>
           label={$fmt('sync.autoSync')}
           name={[type, 'autoSync']}
+          valuePropName="checked"
           style={{ marginBottom: 0 }}
         >
           <Switch />

@@ -29,6 +29,7 @@ import {
 } from '~/entrypoints/common/constants';
 import { getCreatedIntl } from '~/entrypoints/common/locale';
 import Store from './instanceStore';
+import { captureBookmarkSnapshot, importSyncedBookmarks } from './bookmarkSync';
 
 type GistFilesProps = {
   [key: string]: {
@@ -49,7 +50,7 @@ type GistResponseItemProps = {
   truncated: boolean;
 };
 
-const { REMOTE_SYNC_WITH_SETTINGS } = ENUM_SETTINGS_PROPS;
+const { REMOTE_SYNC_WITH_SETTINGS, REMOTE_SYNC_WITH_BOOKMARKS } = ENUM_SETTINGS_PROPS;
 
 export default class SyncUtils {
   storageConfigKey: `local:${string}` = 'local:syncConfig';
@@ -82,14 +83,85 @@ export default class SyncUtils {
     gitee: 'https://gitee.com/api/v5/gists',
     github: 'https://api.github.com/gists',
   };
-  gistDescKey: string = '__NiceTab_gist_key__';
-  gistDescBackupKey: string = '__NiceTab_gist_key_bak__';
+  gistDescKey = 'woootab-sync';
+  gistDescBackupKey = 'woootab-backup';
 
-  // 同步的文件名配置（标签页列表，设置项）
   gistFileNameConfig = {
+    tabList: 'woootab-tabs.json',
+    settings: 'woootab-settings.json',
+    bookmarks: 'woootab-bookmarks.json',
+  };
+  private legacyFileNames = {
     tabList: '__NiceTab_gist__.json',
     settings: '__NiceTab_settings_gist__.json',
+    bookmarks: '__NiceTab_bookmarks_gist__.json',
   };
+
+  private getGistDescription(remoteType: SyncRemoteType, backup = false) {
+    const configured = backup
+      ? this.config[remoteType]?.bakFilename
+      : this.config[remoteType]?.filename;
+    const legacy = backup ? '__NiceTab_gist_key_bak__' : '__NiceTab_gist_key__';
+    return configured && configured !== legacy
+      ? configured
+      : backup
+        ? this.gistDescBackupKey
+        : this.gistDescKey;
+  }
+
+  private findGist(
+    gists: GistResponseItemProps[],
+    remoteType: SyncRemoteType,
+    backup = false,
+  ) {
+    const description = this.getGistDescription(remoteType, backup);
+    const defaultDescription = backup ? this.gistDescBackupKey : this.gistDescKey;
+    return (
+      gists.find(gist => gist.description === description) ||
+      (description === defaultDescription
+        ? gists.find(
+            gist =>
+              gist.description ===
+              (backup ? '__NiceTab_gist_key_bak__' : '__NiceTab_gist_key__'),
+          )
+        : undefined)
+    );
+  }
+
+  private getGistFile(
+    files: GistFilesProps | undefined,
+    type: keyof typeof this.gistFileNameConfig,
+  ) {
+    const name = this.gistFileNameConfig[type];
+    return (
+      files?.[name] ||
+      files?.[name.replace('.json', '.backup.json')] ||
+      files?.[this.legacyFileNames[type]]
+    );
+  }
+
+  // PATCH 按旧文件键指定新 filename，在同一个 Gist 中改名，不复制出重复文件。
+  private getWriteFiles(
+    files: Record<string, { content: string }>,
+    existing: GistFilesProps = {},
+    backup = false,
+  ) {
+    const result: Record<string, { content: string; filename?: string }> = {};
+    for (const type of Object.keys(
+      this.gistFileNameConfig,
+    ) as (keyof typeof this.gistFileNameConfig)[]) {
+      const source = this.gistFileNameConfig[type];
+      if (!files[source]) continue;
+      const destination = backup ? source.replace('.json', '.backup.json') : source;
+      const previous = [destination, source, this.legacyFileNames[type]].find(
+        name => existing[name],
+      );
+      const key = previous || destination;
+      result[key] =
+        key === destination ? files[source] : { ...files[source], filename: destination };
+    }
+    return result;
+  }
 
   constructor() {
     this.getConfig();
@@ -189,13 +261,17 @@ export default class SyncUtils {
     } catch (error) {
       console.error(error);
     }
+    const bookmarks = await captureBookmarkSnapshot(
+      !!settings[REMOTE_SYNC_WITH_BOOKMARKS],
+    );
     return {
       tabList: content,
       settings: settingsContent,
+      bookmarks: bookmarks ? JSON.stringify(bookmarks) : undefined,
     };
   }
-  // 获取同步的gist参数
-  async getApiParams(remoteType: SyncRemoteType) {
+  // 获取同步参数；更新时传入现有文件，原地迁移旧名称。
+  async getApiParams(remoteType: SyncRemoteType, existingFiles?: GistFilesProps) {
     const localSettings = await Store.settingsUtils.getSettings();
     let contentResult = await this.getSyncContent();
     // 需要注意，如果title中包含emoji字符，提交gist接口会报错，所以将emoji标签给过滤掉
@@ -206,14 +282,17 @@ export default class SyncUtils {
         content: tabListContent,
       },
     };
+    if (contentResult.bookmarks !== undefined) {
+      files[this.gistFileNameConfig.bookmarks] = { content: contentResult.bookmarks };
+    }
     if (localSettings[REMOTE_SYNC_WITH_SETTINGS]) {
       files[this.gistFileNameConfig.settings] = {
         content: contentResult.settings,
       };
     }
     return {
-      description: this.config[remoteType]?.filename || this.gistDescKey,
-      files,
+      description: this.getGistDescription(remoteType),
+      files: this.getWriteFiles(files, existingFiles),
     };
   }
   async getGistsList(remoteType: SyncRemoteType): Promise<GistResponseItemProps[]> {
@@ -264,12 +343,15 @@ export default class SyncUtils {
 
     return (data as GistResponseItemProps) || {};
   }
-  async updateGist(remoteType: SyncRemoteType): Promise<GistResponseItemProps> {
+  async updateGist(
+    remoteType: SyncRemoteType,
+    currentGistData?: GistResponseItemProps,
+  ): Promise<GistResponseItemProps> {
     const { accessToken, gistId } = this.config[remoteType] || {};
     if (!accessToken) return {} as GistResponseItemProps;
 
     const url = `${this.apiBaseUrl[remoteType]}/${gistId}`;
-    const params = await this.getApiParams(remoteType);
+    const params = await this.getApiParams(remoteType, currentGistData?.files);
 
     const data = await fetchApi(
       url,
@@ -285,46 +367,58 @@ export default class SyncUtils {
     return (data as GistResponseItemProps) || {};
   }
 
-  // 备份远程数据（在推送成功后调用）
+  // 推送前保留远程数据，备份 Gist 与主 Gist 使用不同文件名。
   async backupRemoteData(
     remoteType: SyncRemoteType,
     currentGistData: GistResponseItemProps,
   ) {
+    const settings = await Store.settingsUtils.getSettings();
+    const mustBackupBookmarks =
+      !!this.getGistFile(currentGistData.files, 'bookmarks') &&
+      !!(await captureBookmarkSnapshot(!!settings[REMOTE_SYNC_WITH_BOOKMARKS]));
     try {
       const { accessToken } = this.config[remoteType] || {};
       if (!accessToken || !currentGistData?.id) return;
 
       // 获取备份描述标识
-      const backupDesc = this.config[remoteType]?.bakFilename || this.gistDescBackupKey;
+      const backupDesc = this.getGistDescription(remoteType, true);
 
       // 查找已有的备份 Gist
       const allGists = await this.getGistsList(remoteType);
-      const backupGist = allGists.find(gist => gist.description === backupDesc);
+      const backupGist = this.findGist(allGists, remoteType, true);
+      if (mustBackupBookmarks && backupGist?.id === currentGistData.id)
+        throw new Error('sync.bookmarks.writeFailed');
 
       // 构建备份文件内容（从当前 Gist 复制）
       const files: Record<string, { content: string }> = {};
       const currentFiles = currentGistData.files || {};
 
-      if (currentFiles[this.gistFileNameConfig.tabList]) {
-        files[this.gistFileNameConfig.tabList] = {
-          content: currentFiles[this.gistFileNameConfig.tabList].content || '[]',
-        };
+      const tabListFile = this.getGistFile(currentFiles, 'tabList');
+      if (tabListFile) {
+        files[this.gistFileNameConfig.tabList] = { content: tabListFile.content || '[]' };
       }
-      if (currentFiles[this.gistFileNameConfig.settings]) {
+      const settingsFile = this.getGistFile(currentFiles, 'settings');
+      if (settingsFile) {
         files[this.gistFileNameConfig.settings] = {
-          content: currentFiles[this.gistFileNameConfig.settings].content || '{}',
+          content: settingsFile.content || '{}',
         };
       }
 
+      const bookmarkFile = this.getGistFile(currentFiles, 'bookmarks');
+      if (bookmarkFile)
+        files[this.gistFileNameConfig.bookmarks] = {
+          content: await this.readBookmarkFile(bookmarkFile),
+        };
+
       const params = {
         description: backupDesc,
-        files,
+        files: this.getWriteFiles(files, backupGist?.files, true),
       };
 
       if (backupGist?.id) {
         // 更新已有备份
         const url = `${this.apiBaseUrl[remoteType]}/${backupGist.id}`;
-        await fetchApi(
+        const backup = await fetchApi(
           url,
           { ...params, id: backupGist.id },
           {
@@ -334,19 +428,38 @@ export default class SyncUtils {
             },
           },
         );
+        if (mustBackupBookmarks && !(backup as { id?: string })?.id)
+          throw new Error('sync.bookmarks.writeFailed');
       } else {
         // 创建新备份
-        await fetchApi(this.apiBaseUrl[remoteType], params, {
+        const backup = await fetchApi(this.apiBaseUrl[remoteType], params, {
           method: 'POST',
           headers: {
             Authorization: `token ${accessToken}`,
           },
         });
+        if (mustBackupBookmarks && !(backup as { id?: string })?.id)
+          throw new Error('sync.bookmarks.writeFailed');
       }
     } catch (error) {
-      // 备份失败不影响主流程
+      if (mustBackupBookmarks) throw error;
+      // 未写入书签时保留旧列表备份的错误处理。
       console.error('备份远程数据失败:', error);
     }
+  }
+
+  async readBookmarkFile(file: GistFilesProps[string]) {
+    if (file.truncated) {
+      if (!file.raw_url || file.size > 10 * 1024 * 1024)
+        throw new Error('sync.bookmarks.invalid');
+      const content = await fetchApi(file.raw_url, {}, {}, 'text');
+      if (typeof content !== 'string' || !content)
+        throw new Error('sync.bookmarks.invalid');
+      return content;
+    }
+    if (typeof file.content !== 'string' || !file.content)
+      throw new Error('sync.bookmarks.invalid');
+    return file.content;
   }
 
   // 根据syncType执行不同的操作
@@ -366,13 +479,25 @@ export default class SyncUtils {
       syncType === syncTypeMap.AUTO_PUSH_FORCE
     ) {
       await this.backupRemoteData(remoteType, gistData);
-      result = await this.updateGist(remoteType);
+      result = await this.updateGist(remoteType, gistData);
     } else {
       const localSettings = await Store.settingsUtils.getSettings();
       const { files } = gistData || {};
+      const bookmarkFile = this.getGistFile(files, 'bookmarks');
+      if (
+        localSettings[REMOTE_SYNC_WITH_BOOKMARKS] &&
+        bookmarkFile &&
+        (await browser.permissions.contains({ permissions: ['bookmarks'] }))
+      ) {
+        await importSyncedBookmarks(
+          true,
+          await this.readBookmarkFile(bookmarkFile),
+          syncType,
+        );
+      }
       let fileContent = '';
-      const settingsFileInfo = files?.[this.gistFileNameConfig.settings];
-      const fileInfo = files?.[this.gistFileNameConfig.tabList];
+      const settingsFileInfo = this.getGistFile(files, 'settings');
+      const fileInfo = this.getGistFile(files, 'tabList');
 
       // https://docs.github.com/en/rest/gists/gists#truncation
       // 通过 raw_url 获取的文件内容小于 10M
@@ -416,6 +541,8 @@ export default class SyncUtils {
               ...omit(settings, syncExcludedSettingsProps),
             };
           }
+          settings[REMOTE_SYNC_WITH_BOOKMARKS] =
+            !!localSettings[REMOTE_SYNC_WITH_BOOKMARKS];
           await Store.settingsUtils.setSettings(settings);
           sendRuntimeMessage({
             msgType: 'setLocale',
@@ -432,7 +559,7 @@ export default class SyncUtils {
         syncType === syncTypeMap.AUTO_PUSH_MERGE
       ) {
         await this.backupRemoteData(remoteType, gistData);
-        result = await this.updateGist(remoteType);
+        result = await this.updateGist(remoteType, gistData);
       } else {
         result = { id: gistData?.id } as GistResponseItemProps;
       }
@@ -461,6 +588,8 @@ export default class SyncUtils {
 
   // 格式化错误信息
   formatErrorMsg(errorMsg: string, createdIntl: ReturnType<typeof getCreatedIntl>) {
+    if (errorMsg.startsWith('sync.bookmarks.'))
+      return createdIntl.formatMessage({ id: errorMsg });
     const messageItem = fetchErrorMessageOptions.find(item => errorMsg === item.type);
     if (messageItem?.messageId) {
       return createdIntl.formatMessage({ id: messageItem.messageId });
@@ -484,8 +613,7 @@ export default class SyncUtils {
     try {
       const handleWholeProcess = async () => {
         const allGists = await this.getGistsList(remoteType);
-        const gistDescKey = this.config[remoteType]?.filename || this.gistDescKey;
-        const gistData = allGists.find(gist => gist.description === gistDescKey);
+        const gistData = this.findGist(allGists, remoteType);
         const isExist = gistData && gistData.id;
 
         if (isExist) {
@@ -501,13 +629,15 @@ export default class SyncUtils {
         }
       };
       if (gistId) {
+        let gistData: GistResponseItemProps | undefined;
         try {
-          const gistData = await this.getGistById(remoteType);
-          await this.handleBySyncType(remoteType, syncType, gistData);
+          gistData = await this.getGistById(remoteType);
         } catch (err) {
           console.log('getGistById-err', err);
           await handleWholeProcess();
         }
+        // A failed native import must not repeat and replace its pre-import backup.
+        if (gistData) await this.handleBySyncType(remoteType, syncType, gistData);
       } else {
         await handleWholeProcess();
       }

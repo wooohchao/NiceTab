@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { IntlProvider } from 'react-intl';
 import { fakeBrowser } from 'wxt/testing';
 
@@ -164,6 +164,23 @@ describe('treeData', () => {
     await tabListUtils.importTags(mockData, 'overwrite');
     // 6. 确保数据就绪（含中转站）
     await tabListUtils.getTagList();
+  });
+
+  it('选择分类清理网址后，返回不会停留在同页的重复历史记录', async () => {
+    const { result } = renderHook(
+      () => ({ tree: useTreeData(), location: useLocation(), navigate: useNavigate() }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.tree.loading).toBe(false));
+    const tag = result.current.tree.treeData.find(node => node.type === 'tag')!;
+    await act(async () => {
+      result.current.tree.handleSelect(result.current.tree.treeData, [tag.key], {
+        node: tag,
+      });
+    });
+    const currentKey = result.current.location.key;
+    await act(async () => result.current.navigate(-1));
+    expect(result.current.location.key).toBe(currentKey);
   });
 
   it('筛选后的组间落点用目标 ID 保存，拖动未选中组时保留当前选择', async () => {

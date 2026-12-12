@@ -11,7 +11,6 @@ import useTooltipOption from '~/entrypoints/common/hooks/tooltipOption';
 const {
   GROUP_ACTION_BTN_STYLE,
   GROUP_ACTION_BTNS_COMMONLY_USED,
-  SHOW_OPENED_TAB_COUNT,
   SHOW_PAGE_CONTEXT_MENUS,
   CONTEXT_MENU_CONFIG,
   POPUP_MODULE_DISPLAYS,
@@ -74,17 +73,6 @@ export default function FormModuleDisplay(
         })}
       >
         <Checkbox.Group options={groupActionBtnOptions}></Checkbox.Group>
-      </Form.Item>
-
-      {/* 扩展图标上是否展示当前打开的标签页数 */}
-      <Form.Item<SettingsProps>
-        label={$fmt(`settings.${SHOW_OPENED_TAB_COUNT}`)}
-        name={SHOW_OPENED_TAB_COUNT}
-      >
-        <Radio.Group>
-          <Radio value={true}>{$fmt('common.yes')}</Radio>
-          <Radio value={false}>{$fmt('common.no')}</Radio>
-        </Radio.Group>
       </Form.Item>
 
       {/* 网页中是否显示NiceTab右键菜单 */}

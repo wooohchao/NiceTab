@@ -112,6 +112,7 @@ function rewriteMdLinksToHtml(html) {
     }
   });
 
+  nextHtml = nextHtml.replace(/(src=["'])(?:\.\/)?public\//g, '$1../');
   return nextHtml;
 }
 

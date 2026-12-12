@@ -1,3 +1,4 @@
+import Brand from '~/entrypoints/common/components/Brand';
 import { useEffect, useState, useCallback, useContext, useRef } from 'react';
 import { theme, Modal, Button, Tag, Spin } from 'antd';
 import { LockOutlined, PlusOutlined } from '@ant-design/icons';
@@ -259,6 +260,9 @@ export default function App() {
 
       <StyledNewTabContainer className="newtab-container">
         {/* 搜索引擎（吸顶） */}
+        <div style={{ padding: '20px 24px 8px' }}>
+          <Brand />
+        </div>
         <SearchEngine />
 
         {!groups.length ? (

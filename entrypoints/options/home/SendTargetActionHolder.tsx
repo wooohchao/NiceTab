@@ -48,7 +48,7 @@ export default forwardRef(
       [actionName, handleClose],
     );
 
-    const messageListener = async (msg: unknown) => {
+    const messageListener = (msg: unknown) => {
       // console.log('browser.runtime.onMessage--sendTargetAction', msg);
       const { msgType, data } = (msg || {}) as SendTabMsgEventProps;
 

@@ -23,6 +23,38 @@ function isTabListWriteRequest(value: unknown): value is TabListWriteRequest {
   switch (value.type) {
     case 'repair':
       return true;
+    case 'saveContextTabs':
+      return (
+        'tabs' in value &&
+        Array.isArray(value.tabs) &&
+        value.tabs.length > 0 &&
+        value.tabs.every(
+          tab =>
+            tab &&
+            typeof tab === 'object' &&
+            Number.isInteger(tab.id) &&
+            typeof tab.url === 'string',
+        ) &&
+        'target' in value &&
+        !!value.target &&
+        typeof value.target === 'object' &&
+        (!('targetTagId' in value.target) ||
+          typeof value.target.targetTagId === 'string') &&
+        (!('targetGroupId' in value.target) ||
+          typeof value.target.targetGroupId === 'string')
+      );
+    case 'saveToSourceGroup':
+      return (
+        'groupId' in value &&
+        typeof value.groupId === 'string' &&
+        'tab' in value &&
+        !!value.tab &&
+        typeof value.tab === 'object' &&
+        'tabId' in value.tab &&
+        typeof value.tab.tabId === 'string' &&
+        'url' in value.tab &&
+        typeof value.tab.url === 'string'
+      );
     case 'remove':
       return hasGroupIds(value);
     case 'merge':

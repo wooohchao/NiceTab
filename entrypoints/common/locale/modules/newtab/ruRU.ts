@@ -1,6 +1,7 @@
 import { LocaleKey } from './zhCN';
 
 const ruRU: Record<LocaleKey, string> = {
+  'newtab.title': 'Новая вкладка',
   'newtab.searchEngine': 'Поисковая система',
   'newtab.manageEngines': 'Управление поисковыми системами',
   'newtab.engineUrl': 'Формат URL (замените поисковый запрос на «%s»)',
@@ -11,7 +12,7 @@ const ruRU: Record<LocaleKey, string> = {
   'newtab.addTab': 'Создать вкладку',
   'newtab.noGroups': 'Нет групп в избранном',
   'newtab.noGroupsDesc':
-    'Группы вкладок, отмеченные в панели NiceTab, отображаются на новой вкладке.',
+    'Группы вкладок, отмеченные в панели woootab, отображаются на новой вкладке.',
 };
 
 export default ruRU;

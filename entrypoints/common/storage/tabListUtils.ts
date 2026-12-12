@@ -35,6 +35,7 @@ import {
   getMergedList,
 } from '../utils';
 import { openNewTab } from '../tabs';
+import { findSourceGroup } from '../nativeGroupSource';
 
 import Store from './instanceStore';
 import type RecycleBinUtils from './recycleBinUtils';
@@ -701,6 +702,48 @@ export default class TabListUtils {
         const { tagList, needsRepair } = await this.readTagList();
         if (needsRepair) await this.setTagList(tagList);
         return [];
+      }
+      case 'saveContextTabs': {
+        const { tagList } = await this.readTagList();
+        const { targetTagId, targetGroupId } = request.target;
+        if (!request.tabs.length || (targetGroupId && !targetTagId)) return [];
+        const tags = tagList.filter(tag => tag.tagId === targetTagId);
+        if (targetTagId && tags.length !== 1) return [];
+        if (targetGroupId) {
+          const groups = tags[0].groupList.filter(
+            group => group.groupId === targetGroupId,
+          );
+          if (groups.length !== 1) return [];
+          const [group] = groups;
+          const settings = await Store.settingsUtils.getSettings();
+          group.tabList = insertMovedTabs(
+            group.tabList,
+            request.tabs.map(tab => this.transformTabItem(tab)),
+            'bottom',
+            !settings[ALLOW_DUPLICATE_TABS],
+            !!(tags[0].isLocked || group.isLocked),
+          );
+          await this.setTagList(tagList);
+          return [group.groupId];
+        }
+        await Store.settingsUtils.getSettings();
+        const result = await this.createTabs(request.tabs, request.target);
+        return result.groupId ? [result.groupId] : [];
+      }
+      case 'saveToSourceGroup': {
+        const { tagList } = await this.readTagList();
+        const source = findSourceGroup(tagList, request.groupId);
+        if (!source || !request.tab.url) return [];
+        const settings = await Store.settingsUtils.getSettings();
+        source.group.tabList = insertMovedTabs(
+          source.group.tabList,
+          [request.tab],
+          'top',
+          !settings[ALLOW_DUPLICATE_TABS],
+          !!(source.tag.isLocked || source.group.isLocked),
+        );
+        await this.setTagList(tagList);
+        return [source.group.groupId];
       }
       case 'remove':
         return this.removeTabGroups(request.groupIds);

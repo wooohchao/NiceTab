@@ -115,6 +115,7 @@ export type ActionNames =
 // 页面模块名称
 export type PageModuleNames =
   | 'home'
+  | 'bookmarks'
   | 'snapshots'
   | 'settings'
   | 'import-export'
@@ -220,6 +221,7 @@ export type SettingsProps = {
   scheduledSnapshotInterval?: number; // 定时快照采集间隔（分钟）
   scheduledSnapshotLimit?: number; // 所有窗口合计保留的定时快照数量
   /* 同步配置 */
+  remoteSyncWithBookmarks?: boolean; // 仅本机开启，原生书签栏参与远程同步
   remoteSyncWithSettings?: boolean; // 偏好设置是否与列表一起同步
   autoSync?: boolean; // 是否开启自动同步
   autoSyncTimeUnit?: AutoSyncTimeUnits; // 自动同步时间单位

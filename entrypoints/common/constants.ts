@@ -259,6 +259,7 @@ export enum ENUM_SETTINGS_PROPS {
   SCHEDULED_SNAPSHOT_INTERVAL = 'scheduledSnapshotInterval', // 定时快照采集间隔（分钟）
   SCHEDULED_SNAPSHOT_LIMIT = 'scheduledSnapshotLimit', // 所有窗口合计保留的定时快照数量
   /* 同步配置 */
+  REMOTE_SYNC_WITH_BOOKMARKS = 'remoteSyncWithBookmarks', // 本机主动授权同步原生书签栏
   REMOTE_SYNC_WITH_SETTINGS = 'remoteSyncWithSettings', // 远程同步时，偏好设置是否一起同步
   AUTO_SYNC = 'autoSync', // 是否开启自动同步
   AUTO_SYNC_TIME_UNIT = 'autoSyncTimeUnit', // 自动时间单位
@@ -384,6 +385,7 @@ export const defaultAutoSyncRelation: Record<AutoSyncTimeUnits, number> = {
 export const defaultTimeRange = ['00:00', '23:59'] as TimeRange;
 // 远程同步相关的设置项不要被远程覆盖
 export const syncExcludedSettingsProps = [
+  ENUM_SETTINGS_PROPS.REMOTE_SYNC_WITH_BOOKMARKS,
   ENUM_SETTINGS_PROPS.REMOTE_SYNC_WITH_SETTINGS,
   ENUM_SETTINGS_PROPS.AUTO_SYNC,
   ENUM_SETTINGS_PROPS.AUTO_SYNC_TIME_UNIT,

@@ -1,14 +1,10 @@
-import { useState, useCallback, useEffect } from 'react';
+import WorkbenchIcon from '../../components/WorkbenchIcon';
+import { useState, useCallback, useEffect, useContext } from 'react';
 import { browser, Tabs } from 'wxt/browser';
-import {
-  RightOutlined,
-  DownOutlined,
-  CloseOutlined,
-  CoffeeOutlined,
-} from '@ant-design/icons';
+import { CloseOutlined, CoffeeOutlined } from '@ant-design/icons';
 import { classNames } from '~/entrypoints/common/utils';
 import { ENUM_COLORS } from '~/entrypoints/common/constants';
-import { useIntlUtls } from '~/entrypoints/common/hooks/global';
+import { GlobalContext, useIntlUtls } from '~/entrypoints/common/hooks/global';
 import DndComponent, {
   idleState,
   type DraggableStateItem,
@@ -26,6 +22,7 @@ const dndKey = dndKeys.tabItem;
 export type TabGroupItemProps = {
   groupId: number;
   groupName: string;
+  pinned?: boolean;
   color?: string;
   collapsed?: boolean;
   tabs: Tabs.Tab[];
@@ -33,6 +30,7 @@ export type TabGroupItemProps = {
 
 export type TabGroupItemParams = {
   group: TabGroupItemProps;
+  actionTabs?: Tabs.Tab[];
   selectedTabs: Tabs.Tab[];
   quickSelectedTabIds?: number[];
   draggableState?: DraggableStateItem;
@@ -50,6 +48,7 @@ export type OpenedTabsDragData = DragData & {
 
 export default function TabGroupItem({
   group,
+  actionTabs = group.tabs,
   selectedTabs = [],
   quickSelectedTabIds = [],
   draggableState,
@@ -60,6 +59,7 @@ export default function TabGroupItem({
   onGroupAction,
 }: TabGroupItemParams) {
   const { $fmt } = useIntlUtls();
+  const { $message } = useContext(GlobalContext);
   const [collapsed, setCollapsed] = useState(group.collapsed);
 
   const selectedTabIds = selectedTabs.map(tab => tab.id!);
@@ -81,26 +81,36 @@ export default function TabGroupItem({
     }, 30);
   }, [autoFocus]);
 
-  // 分组级批量操作
+  // Search controls visible rows; native group actions retain the full original group.
   const handleGroupDiscard = useCallback(async () => {
-    const discardableTabs = group.tabs.filter(tab => !tab.active && !tab.discarded);
-    const discardableTabIds = discardableTabs.map(tab => tab.id!).filter(Boolean);
-    if (discardableTabIds.length > 0) {
-      await Promise.all(discardableTabIds.map(id => browser.tabs.discard(id)));
-      onGroupAction?.('discard', group);
+    try {
+      const current = await Promise.all(
+        actionTabs
+          .filter(tab => tab.id !== undefined)
+          .map(tab => browser.tabs.get(tab.id!)),
+      );
+      const ids = current
+        .filter(tab => !tab.active && !tab.discarded)
+        .map(tab => tab.id!);
+      if (ids.length) await Promise.all(ids.map(id => browser.tabs.discard(id)));
+      onGroupAction?.('discard', { ...group, tabs: actionTabs });
+    } catch {
+      $message.error($fmt('common.operationFailed'));
     }
-  }, [group, onGroupAction]);
+  }, [group, actionTabs, onGroupAction, $message, $fmt]);
 
   const handleGroupRemove = useCallback(async () => {
-    const tabIds = group.tabs.map(tab => tab.id!).filter(Boolean);
-    if (tabIds.length > 0) {
-      await browser.tabs.remove(tabIds);
-      onGroupAction?.('remove', group);
+    try {
+      const ids = actionTabs.map(tab => tab.id!).filter(Boolean);
+      if (ids.length) await browser.tabs.remove(ids);
+      onGroupAction?.('remove', { ...group, tabs: actionTabs });
+    } catch {
+      $message.error($fmt('common.operationFailed'));
     }
-  }, [group, onGroupAction]);
+  }, [group, actionTabs, onGroupAction, $message, $fmt]);
 
   const groupActions: ActionOptionItem[] = useMemo(() => {
-    const discardableTabs = group.tabs.filter(tab => !tab.active && !tab.discarded);
+    const discardableTabs = actionTabs.filter(tab => !tab.active && !tab.discarded);
 
     return [
       {
@@ -121,7 +131,7 @@ export default function TabGroupItem({
   }, [group]);
 
   // 如果是未分组的标签（groupId === -1），直接渲染标签项列表
-  if (group.groupId === -1) {
+  if (group.groupId === -1 && !group.pinned) {
     return (
       <>
         {group.tabs?.map((tab, index) => {
@@ -164,17 +174,25 @@ export default function TabGroupItem({
 
   return (
     <StyledGroupWrapper
-      className={classNames(collapsed && 'collapsed')}
+      className={classNames('open-section', collapsed && 'collapsed')}
       $color={group.color}
     >
-      <div className="group-header" onClick={onToggle}>
-        <div className="collapse-icon-btn">
-          {collapsed ? <RightOutlined /> : <DownOutlined />}
-        </div>
-        <div className="group-name">{group.groupName}</div>
-        <div className="group-actions" onClick={e => e.stopPropagation()}>
-          <ActionBtnList actionBtnStyle="icon" outerList={groupActions} gap={8} />
-        </div>
+      <button
+        type="button"
+        className="open-section-heading"
+        onClick={onToggle}
+        aria-expanded={!collapsed}
+        aria-label={group.pinned ? $fmt('workspace.panelPinned') : group.groupName}
+      >
+        <WorkbenchIcon name="folder" className="group-folder-icon" />
+        <span className="open-section-name">
+          {group.pinned ? $fmt('workspace.panelPinned') : group.groupName}
+        </span>
+        <span className="open-count">{group.tabs.length}</span>
+        <WorkbenchIcon name="chevron" />
+      </button>
+      <div className="group-actions" onClick={e => e.stopPropagation()}>
+        <ActionBtnList actionBtnStyle="icon" outerList={groupActions} gap={8} />
       </div>
       <div className="tab-list">
         {group.tabs?.map((tab, index) => {
@@ -190,7 +208,7 @@ export default function TabGroupItem({
               data={{
                 ...tab,
                 index,
-                groupId: String(group.groupId),
+                groupId: group.pinned ? -1 : String(group.groupId),
                 dndKey,
                 from: 'opened-tabs',
                 selectedValues: selectedTabIds,

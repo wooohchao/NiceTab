@@ -86,6 +86,7 @@ export async function openInTargetWindow(
       if ('groupName' in target) {
         const opened = await openNewGroup(target.groupName, target.urls, {
           windowId,
+          sourceGroupId: target.id,
           onTabCreated: target.selectedIds
             ? index => createdIds.push(target.selectedIds![index])
             : undefined,

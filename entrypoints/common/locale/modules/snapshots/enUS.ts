@@ -1,6 +1,8 @@
 import type { SnapshotLocaleKey } from './zhCN';
 
 const enUS: Record<SnapshotLocaleKey, string> = {
+  'snapshots.details': 'Snapshot details',
+  'snapshots.ungrouped': 'Ungrouped',
   'snapshots.title': 'Snapshots',
   'snapshots.manual': 'Manual Snapshots',
   'snapshots.scheduled': 'Scheduled Snapshots',
@@ -18,8 +20,10 @@ const enUS: Record<SnapshotLocaleKey, string> = {
   } · {pinned} pinned`,
   'snapshots.restoreNewWindow': 'Restore in New Window',
   'snapshots.restoreCurrentWindow': 'Replace Current Window',
-  'snapshots.restoreCurrentConfirm': 'The existing tabs in the current window will be overwritten by this snapshot. Continue?',
-  'snapshots.restorePartial': 'The snapshot was partially restored. Check your tabs and groups.',
+  'snapshots.restoreCurrentConfirm':
+    'The existing tabs in the current window will be overwritten by this snapshot. Continue?',
+  'snapshots.restorePartial':
+    'The snapshot was partially restored. Check your tabs and groups.',
   'snapshots.deleteConfirm': 'Are you sure you want to remove this snapshot?',
   'snapshots.pinned': 'Pinned',
   'snapshots.windowId': 'Window ID: {id}',

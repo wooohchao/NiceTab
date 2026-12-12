@@ -145,7 +145,7 @@ export default forwardRef(
     };
 
     // 监听同步状态变化message
-    const onSyncStatusChangeMessage = async (message: unknown) => {
+    const onSyncStatusChangeMessage = (message: unknown) => {
       const { msgType, data } = message as RuntimeMessageEventProps;
       if (msgType === 'sync:sync-status-change--gist') {
         onSyncStatusChange(data);

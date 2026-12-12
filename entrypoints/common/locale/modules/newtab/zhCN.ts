@@ -1,4 +1,5 @@
 const zhCN = {
+  'newtab.title': '新标签页',
   'newtab.searchEngine': '搜索引擎',
   'newtab.manageEngines': '管理搜索引擎',
   'newtab.engineUrl': '网址格式（用 "%s" 代替搜索词）',
@@ -8,7 +9,7 @@ const zhCN = {
   'newtab.searchPlaceholder': '输入搜索词或网址',
   'newtab.addTab': '创建标签页',
   'newtab.noGroups': '暂无星标的标签组',
-  'newtab.noGroupsDesc': 'NiceTab 管理后台中星标的标签组，会在新标签页中显示。',
+  'newtab.noGroupsDesc': 'woootab 管理后台中星标的标签组，会在新标签页中显示。',
 };
 
 export type LocaleKey = keyof typeof zhCN;

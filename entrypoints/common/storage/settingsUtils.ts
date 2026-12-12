@@ -83,6 +83,7 @@ const {
   SCHEDULED_SNAPSHOT_INTERVAL,
   SCHEDULED_SNAPSHOT_LIMIT,
   /* 同步配置 */
+  REMOTE_SYNC_WITH_BOOKMARKS,
   REMOTE_SYNC_WITH_SETTINGS,
   AUTO_SYNC,
   AUTO_SYNC_TIME_UNIT,
@@ -141,7 +142,7 @@ export default class SettingsUtils {
     /* 展示配置 */
     [GROUP_ACTION_BTN_STYLE]: 'icon' as ActionBtnStyle, // 操作按钮样式
     [GROUP_ACTION_BTNS_COMMONLY_USED]: defaultGroupActions, // 常用的标签组操作按钮
-    [SHOW_OPENED_TAB_COUNT]: true, // 扩展图标上是否显示打开的标签页数量
+    [SHOW_OPENED_TAB_COUNT]: false, // 保留旧存储键；工具栏数字角标已停用
     [SHOW_PAGE_CONTEXT_MENUS]: true, // 网页中是否显示NiceTab右键菜单
     [CONTEXT_MENU_CONFIG]: defaultContextmenuConfigList, // 右键菜单配置
     [POPUP_MODULE_DISPLAYS]: POPUP_MODULE_NAMES, // popup面板中需要展示的模块
@@ -149,7 +150,7 @@ export default class SettingsUtils {
     [MAIN_CONTENT_WIDTH_TYPE]: 'resonsive' as PageWidthTypes, // 主内容区域宽度类型
     [SHOW_TAB_TITLE_TOOLTIP]: false, // 是否显示标签页标题的tooltip
     /* 新标签页配置 */
-    [NEW_TAB_DISPLAY]: 'default' as NewTabDisplayTypes, // 新标签页显示方式
+    [NEW_TAB_DISPLAY]: 'homePage' as NewTabDisplayTypes, // 新标签页显示方式
     [SEARCH_ENGINES]: DEFAULT_SEARCH_ENGINES as SearchEngine[], // 搜索引擎配置
     /* 快照配置 */
     [RESTORE_SNAPSHOT_AFTER_BROWSER_LAUNCH]: false, // 启动浏览器时是否恢复快照
@@ -157,6 +158,7 @@ export default class SettingsUtils {
     [SCHEDULED_SNAPSHOT_INTERVAL]: defaultScheduledSnapshotInterval, // 定时快照采集间隔（分钟）
     [SCHEDULED_SNAPSHOT_LIMIT]: defaultScheduledSnapshotLimit, // 所有窗口合计保留的定时快照数量
     /* 同步配置 */
+    [REMOTE_SYNC_WITH_BOOKMARKS]: false,
     [REMOTE_SYNC_WITH_SETTINGS]: true, // 远程同步时，偏好设置是否一起同步
     [AUTO_SYNC]: false, // 是否开启自动同步
     [AUTO_SYNC_TIME_UNIT]: defaultAutoSyncTimeUnit, // 自动同步时间单位
@@ -189,13 +191,15 @@ export default class SettingsUtils {
     const keepLegacyLimit =
       legacyLimit !== undefined &&
       (await storage.getItem<number>(this.scheduledSnapshotLimitKey)) == null;
-    this.settings = this.getGeneralSettings(settings);
-    return await storage.setItem(
+    const nextSettings = this.getGeneralSettings(settings);
+    const result = await storage.setItem(
       this.storageKey,
       keepLegacyLimit
-        ? { ...this.settings, [SCHEDULED_SNAPSHOT_LIMIT]: legacyLimit }
-        : this.settings,
+        ? { ...nextSettings, [SCHEDULED_SNAPSHOT_LIMIT]: legacyLimit }
+        : nextSettings,
     );
+    this.settings = nextSettings;
+    return result;
   }
 
   async getSettings() {

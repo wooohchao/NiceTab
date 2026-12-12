@@ -31,6 +31,7 @@ export type RenderTreeNodeActionProps = {
   data?: Partial<TagItem | GroupItem>;
 };
 export type RenderTreeNodeProps = {
+  currentCategory?: boolean;
   node: TreeDataNodeUnion;
   selected?: boolean;
   container?:

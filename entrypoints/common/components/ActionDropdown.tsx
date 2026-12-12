@@ -5,16 +5,19 @@ export default function ActionDropdown({
   label,
   disabled,
   children,
+  className,
 }: {
   items: NonNullable<MenuProps['items']>;
   label: string;
   disabled?: boolean;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
     <Dropdown
       disabled={disabled}
       trigger={['click']}
+      overlayClassName="workbench-action-menu"
       menu={{ items }}
       getPopupContainer={node => {
         const root = node.getRootNode();
@@ -26,6 +29,7 @@ export default function ActionDropdown({
     >
       <button
         type="button"
+        className={className}
         disabled={disabled}
         aria-label={label}
         style={{
@@ -34,7 +38,7 @@ export default function ActionDropdown({
           color: 'inherit',
           cursor: 'pointer',
           padding: 0,
-          font: 'inherit',
+          font: className ? undefined : 'inherit',
           display: 'flex',
           alignItems: 'center',
         }}

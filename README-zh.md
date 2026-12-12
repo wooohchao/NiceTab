@@ -1,6 +1,12 @@
-# NiceTab
+# woootab
 
-![NiceTab](https://github.com/user-attachments/assets/6099f21e-fc0a-4bb5-8280-e497be3fb0ae)
+woootab 是基于 NiceTab 的本地定制版。上游作者、许可证、商店链接和数据协议保持不变；下方历史截图可能仍展示原品牌。当前版本通过同一路径加载本地构建，更新时在 `chrome://extensions` 点击“重新加载”，再刷新页面；不要卸载重装，已有数据和自定义标题保留。
+
+本轮将列表与书签页对齐新的紫色工作台设计：目录、收藏区、实时标签面板独立滚动；列表支持网格／列表、星标／锁定筛选和分组折叠。左侧筛选与批量选择从搜索框旁的筛选按钮进入，原批量移动、合并、删除仍可用。右侧勾选后点击“收集”，在原目标选择框中确认分类／组，只保存选中页面，不关闭或切换浏览位置。
+
+工作台与工具栏弹窗直接复用 OpenDesign 定稿源码，保留原始样式顺序、字体和图标；React 组件继续连接真实业务。开发时执行 `node scripts/verify-opendesign.mjs` 校验复制资源，接入说明见仓库中的 `docs/opendesign-source.md`。
+
+<img src="./public/icon/128.png" width="96" height="96" alt="woootab" />
 
 <p>
   中文 | <a href="./README.md">English</a> | <a href="./README-ru.md">Русский</a>
@@ -10,7 +16,7 @@
 
 ## 基础介绍
 - 本项目是一个免费开源的浏览器标签页管理器插件，OneTab、Toby、SessionBuddy 等扩展的升级替代品，功能丰富易用。
-- 取名 `NiceTab` 是希望它是一个用起来很 nice 的 tab 标签页管理工具（不过本人的UI和交互设计太差，只能凑合凑合了）。
+- 当前本地品牌名为 `woootab`，兼容原 NiceTab 的导入数据与同步文件。
 - 类似于 `OneTab`、`Toby`、`SessionBuddy`、`N-Tab`、`KepTab` 等标签页管理插件，支持**谷歌Chrome**、**Firefox**、**微软Edge**等浏览器。
 - 采用 `react` 语言，基于[wxt框架](https://wxt.dev/)开发（wxt框架内置 `vanilla | vue | react | svelte | solid` 语言的初始化模板）。
 - UI直接使用了 `Ant Design` 这个常用的 UI 框架。
@@ -33,18 +39,18 @@
 
 ## 功能介绍
 <p>
-  详细用户操作指南见 <a href="./GUIDE-zh.md">NiceTab 用户指南</a>
+  详细用户操作指南见 <a href="./GUIDE-zh.md">woootab 用户指南</a>
 </p>
 
 ### 通用功能
 - 支持一键发送 所有标签页、所有窗口标签页、当前标签组、当前标签页、其他标签页、左侧标签页、右侧标签页等。
-- 支持发送新版浏览器自带的标签组到NiceTab, 支持以标签组形式打开到浏览器。
-- 支持浏览器快捷命令（打开NiceTab管理后台、全局搜索、发送所有标签页、发送当前标签页等）。
+- 支持发送新版浏览器自带的标签组到woootab, 支持以标签组形式打开到浏览器。
+- 支持浏览器快捷命令（打开woootab管理后台、全局搜索、发送所有标签页、发送当前标签页等）。
 - 支持偏好设置。
 - 支持快照管理（手动快照、定时快照、自动快照）。
-- 支持多种插件的数据导入，支持导出到本地。目前支持 `NiceTab`、`OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的导入，后续可根据需求增加其他插件格式的适配导入。
-- 支持定制化**新标签页**。
-- 支持**远程同步功能**。
+- 支持多种插件的数据导入，支持导出到本地。目前支持 `woootab`、`OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的导入，后续可根据需求增加其他插件格式的适配导入。
+- 支持定制化**新标签页**：新安装默认打开工作台。在“设置 → 新标签页配置 → 新建标签页时打开”选择“工作台（列表页）”并保存，即可让新标签页直接进入工作台；已有安装保留原选择。 新标签页保留原生名称与空白地址栏，可直接输入搜索。
+- 支持**远程同步功能**。Gist 主数据与容灾备份使用 woootab 名称，并分别存储列表、书签和设置文件；兼容读取旧备份。
 - 支持手动切换**亮色/暗黑主题**。
 - 支持**皮肤主题切换**，目前暂时设置了有限的几种主题色提供选择，后续可根据需求扩大选择范围。
 - 支持**多语言**，目前暂时支持简体中文、繁体中文、英文、俄文。
@@ -88,33 +94,42 @@
 - popup面板，可快捷切换主题色。
 - popup面板，可快捷访问和关闭当前打开的标签页。
 
-![NiceTab-扩展图标点击1](https://github.com/user-attachments/assets/debe19ca-cd80-4ec9-a8d3-79de6dafb5a7)
+![woootab-扩展图标点击1](https://github.com/user-attachments/assets/debe19ca-cd80-4ec9-a8d3-79de6dafb5a7)
 
-![NiceTab-扩展图标点击2](https://github.com/user-attachments/assets/f441c6c5-6da3-4769-a8a7-6691c0263613)
+![woootab-扩展图标点击2](https://github.com/user-attachments/assets/f441c6c5-6da3-4769-a8a7-6691c0263613)
 
 ### 右键菜单
+
+原生「书签栏」入口可在单独授权后直接浏览、搜索、新建、编辑、移动、排序和删除 Chrome 书签与文件夹（Chrome 134+）。与 woootab 收藏分别存储，非空文件夹删除需确认。
+
+本地开发版的收藏首页已改为自适应多列卡片，采用浅色卡片、深色标题与紫色选中态；组操作收进「打开／更多」，右侧打开标签面板保留并记住展开状态。已有用户只需重新加载扩展并刷新管理页，无需重装或更改收藏数据。
+
+本地开发版网页右键提供八种发送范围及「最近的分组」页内弹窗，最多 15 组并包含中转站；支持准确域名排除／撤销。普通发送沿用关闭与管理页设置，写入失败保留页面。
+
+本地开发版新增「保存到 woootab：原分组名」（Chrome）：用本版 woootab 将保存组打开为 Chrome 组后，组内新增页面可通过网页右键直接存回来源组，页面继续打开且不切换浏览位置。来源只在本次浏览器会话有效，重启或重载扩展后需重新打开组；没有来源时菜单禁用。操作步骤见 [用户指南](./GUIDE-zh.md#扩展右键菜单)。
+
 右击扩展图标，展示右键菜单，可打开扩展管理后台页面。支持 一键发送 所有标签页、当前标签页、其他标签页、左侧标签页、右侧标签页。
 
-![NiceTab-扩展图标右键菜单](https://github.com/user-attachments/assets/555a2ed0-50d3-4bb3-8008-c6e61792aa9c)
+![woootab-扩展图标右键菜单](https://github.com/user-attachments/assets/555a2ed0-50d3-4bb3-8008-c6e61792aa9c)
 
 ### 扩展管理后台-列表页
-- 管理发送到NiceTab的标签页，支持分类，标签组管理。
+- 管理发送到woootab的标签页，支持分类，标签组管理。
 - 左侧列表支持拖拽和快捷键排序，右侧面板展示当前分类中的所有标签组和标签页，可进行相应的操作。
 - 支持标签组删除和跨分类移动，以及多选标签页删除和跨标签组移动。
 
-![NiceTab-列表页](https://github.com/user-attachments/assets/244fb841-a036-42ca-9840-edb29b0e81db)
+![woootab-列表页](https://github.com/user-attachments/assets/244fb841-a036-42ca-9840-edb29b0e81db)
 
 ### 扩展管理后台-偏好设置页
 您可根据自己的喜好，进行相应的偏好设置。
 
-![NiceTab-偏好设置页](https://github.com/user-attachments/assets/18448d35-060c-47fe-9ad5-251b2324e7a0)
+![woootab-偏好设置页](https://github.com/user-attachments/assets/18448d35-060c-47fe-9ad5-251b2324e7a0)
 
 ### 扩展管理后台-导入导出
-目前支持 `NiceTab` 和 `OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的数据导入。
-- 支持导入 `OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的列表并解析为 `NiceTab` 格式。
+目前支持 `woootab` 和 `OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的数据导入。
+- 支持导入 `OneTab`、`Toby`、`SessionBuddy`、`KepTab` 格式的列表并解析为 `woootab` 格式。
 - 支持将列表导出到本地。
 
-![NiceTab-导入导出](https://github.com/user-attachments/assets/48b6d09b-342c-448e-b235-ae54c4aae235)
+![woootab-导入导出](https://github.com/user-attachments/assets/48b6d09b-342c-448e-b235-ae54c4aae235)
 
 ### 远程同步功能
 远程同步支持 gitee gists, github gists 和 webdav 同步。
@@ -125,34 +140,34 @@
 - gists token 权限只勾选 gists 操作
 - 合并推送不进行diff对比删除操作，而是合并远程和本地，然后推送到远程，所以标签页是会逐渐增多的，想要同步删除操作的话，请删除标签页后手动覆盖推送到远程
 
-![NiceTab-远程同步功能](https://github.com/user-attachments/assets/446c6b94-55ad-46b3-a790-45e29027ee05)
+![woootab-远程同步功能](https://github.com/user-attachments/assets/446c6b94-55ad-46b3-a790-45e29027ee05)
 
 ### 主题色切换
 插件支持主题色切换，您可以在扩展管理后台页或者 popup 弹窗中进行切换。
 
-![NiceTab-主题色切换](https://github.com/user-attachments/assets/33ba956f-6801-490d-8507-b28854a8c0bc)
+![woootab-主题色切换](https://github.com/user-attachments/assets/33ba956f-6801-490d-8507-b28854a8c0bc)
 
 ### 亮色/暗黑主题切换
 插件支持亮色/暗黑主题切换，您可以在扩展管理后台页中进行切换。
 
-![NiceTab-亮色-黑暗主题切换](https://github.com/user-attachments/assets/148d9f26-d1ad-4f1c-909a-02ad099432c2)
+![woootab-亮色-黑暗主题切换](https://github.com/user-attachments/assets/148d9f26-d1ad-4f1c-909a-02ad099432c2)
 
 ### 切换语言
 插件支持语言切换，您可以在扩展管理后台页进行切换。
 
-![NiceTab-切换语言](https://github.com/user-attachments/assets/ce9a7a2d-8b71-400a-98dd-e76cb565c021)
+![woootab-切换语言](https://github.com/user-attachments/assets/ce9a7a2d-8b71-400a-98dd-e76cb565c021)
 
 ### 全局搜索
-插件支持在任意网页进行全局搜索保存在 NiceTab 的标签页(支持标签名和 URL 链接)。
+插件支持在任意网页进行全局搜索保存在 woootab 的标签页(支持标签名和 URL 链接)。
 
-![NiceTab-全局搜索1](https://github.com/user-attachments/assets/6e94258d-75f5-4964-8b3b-a8fdefd93b94)
+![woootab-全局搜索1](https://github.com/user-attachments/assets/6e94258d-75f5-4964-8b3b-a8fdefd93b94)
 
-![NiceTab-全局搜索2](https://github.com/user-attachments/assets/a799282c-f702-4133-9478-bccf048d0a9d)
+![woootab-全局搜索2](https://github.com/user-attachments/assets/a799282c-f702-4133-9478-bccf048d0a9d)
 
 ### 扩展管理后台-回收站
 - 分类、标签组、标签页删除后，会保留到回收站，您可将回收站的分类、标签组等还原到列表页或者彻底删除。
 
-![NiceTab-回收站](https://github.com/user-attachments/assets/2f22b6d3-ccf0-4939-a905-b781b74b25e9)
+![woootab-回收站](https://github.com/user-attachments/assets/2f22b6d3-ccf0-4939-a905-b781b74b25e9)
 
 
 ## 使用
@@ -162,7 +177,7 @@
 - 打开**管理后台**，可进行亮色/暗黑主题切换。
 - 打开**管理后台 > 标签列表**页，查看已发送的标签页列表，支持分类和标签组管理。
 - 打开**管理后台 > 设置**页，可保存扩展的偏好设置。
-- 打开**管理后台 > 导入导出**页，可进行 NiceTab、OneTab、Toby、SessionBuddy、KepTab 格式的标签页导入导出操作。
+- 打开**管理后台 > 导入导出**页，可进行 woootab、OneTab、Toby、SessionBuddy、KepTab 格式的标签页导入导出操作。
 - 打开**管理后台 > 同步**页，可根据需求将标签页同步到自己的 github 和 gitee 账号，只需要配置自己的 access token 即可（注意 token 权限只勾选 gists 操作）。
 - 打开**管理后台 > 回收站**页，可查看和管理从标签列表页中删除的分类、标签组、标签页，并进行还原和删除操作。
 
@@ -180,7 +195,7 @@
 
 ### QQ群: 924270240
 
-<img width="300" alt="NiceTab交流群" src="https://github.com/user-attachments/assets/f773c96e-8f4f-4e53-9ffa-20c11690675a">
+<img width="300" alt="woootab交流群" src="https://github.com/user-attachments/assets/f773c96e-8f4f-4e53-9ffa-20c11690675a">
 
 ## 参考链接
 - [Chrome for Developers - Extensions > API 参考](https://developer.chrome.com/docs/extensions/reference/api?hl=zh-cn)
@@ -195,7 +210,7 @@
 
 ## 插件开发
 
-见 [NiceTab 贡献指南](./CONTRIBUTING-zh.md)
+见 [woootab 贡献指南](./CONTRIBUTING-zh.md)
 
 ## Star History
 

@@ -25,35 +25,37 @@ import { getCascaderData, getMoveSource } from './utils';
 import NodeCreateModal from './NodeCreateModal';
 
 const StyledCascaderWrapper = styled.div`
-  .nicetab-cascader-panel {
-    width: 100%;
-    position: relative;
-    overflow-x: visible;
-  }
-  .nicetab-cascader-menus {
-    position: relative;
-    box-shadow: none;
-    width: 100%;
-  }
-  .nicetab-cascader-menu {
-    position: relative;
-    flex: 1;
-    min-height: 180px;
-    max-height: 360px;
-    overflow: auto;
-    &:first-of-type {
-      max-width: 35%;
+  @layer woootab-legacy {
+    .nicetab-cascader-panel {
+      width: 100%;
+      position: relative;
+      overflow-x: visible;
     }
-  }
-
-  .cascader-label-custom {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    .label-name {
+    .nicetab-cascader-menus {
+      position: relative;
+      box-shadow: none;
+      width: 100%;
+    }
+    .nicetab-cascader-menu {
+      position: relative;
       flex: 1;
-      width: 0;
-      ${StyledEllipsis}
+      min-height: 180px;
+      max-height: 360px;
+      overflow: auto;
+      &:first-of-type {
+        max-width: 35%;
+      }
+    }
+
+    .cascader-label-custom {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      .label-name {
+        flex: 1;
+        width: 0;
+        ${StyledEllipsis}
+      }
     }
   }
 `;

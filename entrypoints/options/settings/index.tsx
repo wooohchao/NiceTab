@@ -1,10 +1,16 @@
-import { useContext, useState, useEffect, useMemo } from 'react';
-import { Menu, Form, Button, Badge, Modal, theme, message } from 'antd';
-import type { MenuProps, FormProps } from 'antd';
-import { SaveOutlined, SettingOutlined } from '@ant-design/icons';
-import { isEqual, debounce } from 'lodash-es';
+import WorkbenchIcon from '../components/WorkbenchIcon';
+import WorkbenchPageTitle from '../components/WorkbenchPageTitle';
+import { useContext, useState, useEffect, useRef, Fragment } from 'react';
+import { Form, Button, Modal, message, Input, Alert } from 'antd';
+import {
+  SaveOutlined,
+  CheckOutlined,
+  LockOutlined,
+  UnorderedListOutlined,
+} from '@ant-design/icons';
+import { isEqual } from 'lodash-es';
 import { useBlocker } from 'react-router-dom';
-import { getCustomLocaleMessages } from '~/entrypoints/common/locale';
+import { getCustomLocaleMessages, type LocaleKeys } from '~/entrypoints/common/locale';
 import type { SettingsProps, TimeRange } from '~/entrypoints/types';
 import { settingsUtils, snapshotUtils } from '~/entrypoints/common/storage';
 import {
@@ -18,40 +24,20 @@ import {
   eventEmitter,
 } from '~/entrypoints/common/hooks/global';
 import useUrlParams from '~/entrypoints/common/hooks/urlParams';
-import { sendRuntimeMessage, classNames } from '~/entrypoints/common/utils';
+import { sendRuntimeMessage } from '~/entrypoints/common/utils';
 import { requestSnapshotAction } from '~/entrypoints/common/utils/runtimeMsg';
 import { reloadOtherAdminPage } from '~/entrypoints/common/tabs';
-// import StickyFooter from '~/entrypoints/common/components/StickyFooter';
+import SettingsFields from './SettingsFields';
+import { visibleSettingsKeys, settingsSections } from './settings-schema';
+import { StyledMainWrapper } from './Settings.styled';
 
-import SidebarBaseBtn from '~/entrypoints/options/components/SidebarBaseBtn';
-
-import FormModuleCommon from './FormModuleCommon';
-import FormModuleSend from './FormModuleSend';
-import FormModuleOpen from './FormModuleOpen';
-import FormModulePageTitle from './FormModulePageTitleConfig';
-import FormModuleGlobalSearch from './FormModuleGlobalSearch';
-import FormModuleOtherActions from './FormModuleOtherActions';
-import FormModuleDisplay from './FormModuleDisplay';
-import FormModuleNewtab from './FormModuleNewtab';
-import FormModuleSnapshot from './FormModuleSnapshot';
-import FormModuleSync from './FormModuleSync';
-import {
-  StyledSidebarWrapper,
-  StyledMainWrapper,
-  // StyledFooterWrapper,
-} from './Settings.styled';
-
-const { LANGUAGE, SCHEDULED_SNAPSHOT_LIMIT, AUTO_SYNC_TIME_RANGES } = ENUM_SETTINGS_PROPS;
-
-type MenuItem = Required<MenuProps>['items'][number];
-
-function handleTimeRanges(timeRanges?: TimeRange[]): TimeRange[] {
-  return (timeRanges || []).map(range => [
+const { SCHEDULED_SNAPSHOT_LIMIT, AUTO_SYNC_TIME_RANGES } = ENUM_SETTINGS_PROPS;
+function handleTimeRanges(ranges?: TimeRange[]): TimeRange[] {
+  return (ranges || []).map(range => [
     range?.[0] || defaultTimeRange[0],
     range?.[1] || defaultTimeRange[1],
   ]);
 }
-
 async function getFormSettings() {
   const [settings, limit] = await Promise.all([
     settingsUtils.getSettings(),
@@ -59,116 +45,52 @@ async function getFormSettings() {
   ]);
   return { ...settings, [SCHEDULED_SNAPSHOT_LIMIT]: limit };
 }
-
 export default function Settings() {
-  const NiceGlobalContext = useContext(GlobalContext);
-  const { $fmt, locale } = useIntlUtls();
+  const global = useContext(GlobalContext);
+  const { $fmt } = useIntlUtls();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 760);
+  const fmt = (id: string) => $fmt(id as LocaleKeys);
   const [messageApi, msgContextHolder] = message.useMessage();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
-  const [sidebarWidth, setSidebarWidth] = useState<number>(240);
-  const { token } = theme.useToken();
-
-  const onCollapseChange = (status: boolean) => {
-    setSidebarCollapsed(status);
-  };
-  const onSidebarWidthChange = (width: number) => {
-    setSidebarWidth(width);
-  };
-
-  const [form] = Form.useForm();
   const [modal, modalContext] = Modal.useModal();
-
-  const [currModule, setCurrModule] = useState<string>('common');
-  const blockModuleOptions: MenuItem[] = useMemo(() => {
-    const _options: MenuItem[] = [
-      {
-        key: 'common',
-        label: $fmt('settings.block.common'),
-      },
-      {
-        key: 'sendTabs',
-        label: $fmt('settings.block.sendTabs'),
-      },
-      {
-        key: 'openTabs',
-        label: $fmt('settings.block.openTabs'),
-      },
-      {
-        key: 'pageTitleConfig',
-        label: $fmt('settings.block.pageTitleConfig'),
-      },
-      {
-        key: 'otherActions',
-        label: $fmt('settings.block.otherActions'),
-      },
-      {
-        key: 'display',
-        label: $fmt('settings.block.display'),
-      },
-      {
-        key: 'newtab',
-        label: $fmt('settings.block.newtab'),
-      },
-      {
-        key: 'snapshot',
-        label: $fmt('settings.block.snapshot'),
-      },
-      {
-        key: 'sync',
-        label: $fmt('settings.block.sync'),
-      },
-      {
-        key: 'globalSearch',
-        label: $fmt('settings.block.globalSearch'),
-      },
-    ];
-
-    return _options.map(item => ({ ...item, icon: <SettingOutlined /> }) as MenuItem);
-  }, [$fmt]);
-
-  const onModuleChange: MenuProps['onClick'] = e => {
-    setCurrModule(e.key || 'common');
-  };
-
+  const [form] = Form.useForm<SettingsProps>();
+  const [currModule, setCurrModule] = useState('common');
+  const activeSection = settingsSections.find(section => section.id === currModule)!;
+  const [sectionQuery, setSectionQuery] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [loadError, setLoadError] = useState(false);
   const [initialFormValues, setInitialFormValues] = useState<SettingsProps>();
-  // 使用 useBlocker 拦截路由离开
-  const blocker = useBlocker(() => {
-    const fieldsValues: SettingsProps = form.getFieldsValue();
-    for (let [key, value] of Object.entries(fieldsValues)) {
-      const _isEqual = isEqual(value, initialFormValues?.[key as keyof SettingsProps]);
-
-      if (!_isEqual) return true;
-    }
-
-    return false;
-  });
-
-  const handleFinish: FormProps<SettingsProps>['onFinish'] = async values => {
-    const settings = await settingsUtils.getSettings();
-    const { [SCHEDULED_SNAPSHOT_LIMIT]: limit, ...generalValues } = values;
-    const newSettings = {
-      ...settings,
-      ...generalValues,
-      [AUTO_SYNC_TIME_RANGES]: handleTimeRanges(values[AUTO_SYNC_TIME_RANGES]),
-    };
-    if (
-      !browser.extension.inIncognitoContext &&
-      typeof limit === 'number' &&
-      initialFormValues &&
-      limit !== initialFormValues[SCHEDULED_SNAPSHOT_LIMIT]
-    ) {
-      try {
+  const [hasChanged, setHasChanged] = useState(false);
+  const dirty = () =>
+    !!initialFormValues &&
+    visibleSettingsKeys.some(
+      key => !isEqual(form.getFieldValue(key), initialFormValues[key]),
+    );
+  const blocker = useBlocker(dirty);
+  const handleFinish = async (values: SettingsProps): Promise<boolean> => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const settings = await settingsUtils.getSettings();
+      const { [SCHEDULED_SNAPSHOT_LIMIT]: limit, ...generalValues } = values;
+      if (
+        !browser.extension.inIncognitoContext &&
+        typeof limit === 'number' &&
+        initialFormValues &&
+        limit !== initialFormValues[SCHEDULED_SNAPSHOT_LIMIT]
+      ) {
         let result = await requestSnapshotAction({ action: 'setLimit', limit });
         while (result.status === 'confirm') {
           const confirmedIds = result.recordIds;
           const confirmed = await modal.confirm({
-            title: $fmt('common.confirmReminder'),
+            title: fmt('common.confirmReminder'),
             content: $fmt({
               id: 'settings.snapshotTrimConfirm',
               values: { count: confirmedIds.length },
             }),
           });
-          // 取消裁剪时继续保存其他设置，随后读回本机上限。
+          // Canceling the trim preserves the actual limit; other preferences may still save.
           if (!confirmed) break;
           result = await requestSnapshotAction({
             action: 'setLimit',
@@ -177,187 +99,269 @@ export default function Settings() {
           });
         }
         if (result.status === 'failed') throw new Error('Unable to save snapshot limit');
-      } catch (error) {
-        console.warn('Unable to save snapshot limit', error);
-        messageApi.error(
-          $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.save') } }),
-        );
-        return;
       }
+      await settingsUtils.setSettings({
+        ...settings,
+        ...generalValues,
+        [AUTO_SYNC_TIME_RANGES]: handleTimeRanges(values[AUTO_SYNC_TIME_RANGES]),
+      });
+      const savedSettings = settingsUtils.settings;
+      const savedFormValues = {
+        ...savedSettings,
+        [SCHEDULED_SNAPSHOT_LIMIT]: await snapshotUtils.getScheduledLimit(),
+      };
+      form.setFieldsValue(savedFormValues);
+      global.setSettings(savedSettings);
+      sendRuntimeMessage({
+        msgType: 'setLocale',
+        data: { locale: savedSettings.language || defaultLanguage },
+      });
+      sendRuntimeMessage({
+        msgType: 'setThemeType',
+        data: {
+          themeType: savedSettings.themeType || settingsUtils.initialSettings.themeType,
+        },
+      });
+      reloadOtherAdminPage();
+      messageApi.success(
+        getCustomLocaleMessages(savedSettings.language || defaultLanguage)[
+          'common.saveSuccess'
+        ],
+      );
+      setInitialFormValues(savedFormValues);
+      setHasChanged(false);
+      return true;
+    } catch (error) {
+      messageApi.error(
+        $fmt({ id: 'common.actionFailed', values: { action: fmt('common.save') } }),
+      );
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
-    console.log('Save Success: newSettings', newSettings);
-
-    await settingsUtils.setSettings(newSettings);
-    const savedSettings = settingsUtils.settings;
-    const savedFormValues = {
-      ...savedSettings,
-      [SCHEDULED_SNAPSHOT_LIMIT]: await snapshotUtils.getScheduledLimit(),
-    };
-    const {
-      language = defaultLanguage,
-      themeType = settingsUtils.initialSettings.themeType,
-    } = savedSettings;
-    form.setFieldsValue(savedFormValues);
-    NiceGlobalContext.setSettings(savedSettings);
-    sendRuntimeMessage({ msgType: 'setLocale', data: { locale: language } });
-    sendRuntimeMessage({
-      msgType: 'setThemeType',
-      data: { themeType },
-    });
-    reloadOtherAdminPage();
-
-    const customMessages = getCustomLocaleMessages(language);
-    messageApi.success(customMessages['common.saveSuccess']);
-    setInitialFormValues(values => ({
-      ...values,
-      ...savedFormValues,
-    }));
-    setHasChanged(false);
   };
-
-  const onFinish = useMemo(() => debounce(handleFinish, 500), [handleFinish]);
-
-  const [hasChanged, setHasChanged] = useState<boolean>(false);
-  const handleValuesChange = () => {
-    setHasChanged(true);
-    form?.validateFields().catch(err => {
-      console.log('form-valid-err', err);
-    });
-  };
-
-  const onValuesChange = useMemo(
-    () => debounce(handleValuesChange, 500),
-    [handleValuesChange],
-  );
-
-  const handleSave = () => {
-    form?.submit();
-  };
-
-  useEffect(() => {
-    form.setFieldsValue({ [LANGUAGE]: locale });
-  }, [locale]);
-
+  const onFinish = handleFinish;
+  const onValuesChange = () => setHasChanged(dirty());
+  const handleSave = () => form.submit();
   const { urlParams } = useUrlParams();
+  const loadSettings = async () => {
+    try {
+      const values = await getFormSettings();
+      form.setFieldsValue(values);
+      setInitialFormValues(values);
+      setHasChanged(false);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    }
+  };
   useEffect(() => {
-    getFormSettings().then(settings => {
-      setInitialFormValues(settings);
-      form?.setFieldsValue(settings);
-      NiceGlobalContext.setSettings(settings);
-    });
-  }, [urlParams, NiceGlobalContext.themeType]);
+    if (!hasChanged) void loadSettings();
+  }, [urlParams.randomId]);
   useEffect(() => {
-    getFormSettings().then(settings => {
-      setInitialFormValues(settings);
-      form?.setFieldsValue(settings);
-    });
-
+    if (settingsSections.some(section => section.id === urlParams.module))
+      setCurrModule(urlParams.module);
+  }, [urlParams.module]);
+  useEffect(() => {
     eventEmitter.on('settings:values-change', onValuesChange);
-    return () => {
-      eventEmitter.off('settings:values-change', onValuesChange);
+    return () => eventEmitter.off('settings:values-change', onValuesChange);
+  }, [initialFormValues]);
+  useEffect(() => {
+    const preventLoss = (event: BeforeUnloadEvent) => {
+      if (dirty()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
     };
-  }, []);
-
+    window.addEventListener('beforeunload', preventLoss);
+    return () => window.removeEventListener('beforeunload', preventLoss);
+  }, [initialFormValues]);
+  const saveAndLeave = async () => {
+    try {
+      const values = await form.validateFields();
+      if (await handleFinish(values)) blocker.proceed?.();
+    } catch {
+      /* Leave validation errors visible. */
+    }
+  };
   return (
     <>
       {msgContextHolder}
       {modalContext}
       <Modal
-        title={$fmt('common.confirmReminder')}
-        centered
+        title={fmt('settings.frozen.leaveTitle')}
         open={blocker.state === 'blocked'}
-        okText={$fmt('common.yes')}
-        cancelText={$fmt('common.cancel')}
-        onOk={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
+        footer={[
+          <Button key="stay" onClick={() => blocker.reset?.()}>
+            {fmt('settings.frozen.stay')}
+          </Button>,
+          <Button
+            key="discard"
+            danger
+            onClick={() => {
+              form.setFieldsValue(initialFormValues || {});
+              setHasChanged(false);
+              blocker.proceed?.();
+            }}
+          >
+            {fmt('settings.frozen.discard')}
+          </Button>,
+          <Button key="save" type="primary" loading={saving} onClick={saveAndLeave}>
+            {fmt('settings.frozen.saveAndLeave')}
+          </Button>,
+        ]}
       >
-        {$fmt('settings.confirmTipContent')}
+        {fmt('settings.frozen.leaveDescription')}
       </Modal>
       <StyledMainWrapper
-        className={classNames('sync-wrapper', sidebarCollapsed && 'collapsed')}
-        style={
-          {
-            '--sidebar-grid-col': `${sidebarCollapsed ? 0 : sidebarWidth}px`,
-            '--right-panel-grid-col': '0px',
-          } as React.CSSProperties
-        }
+        id="admin-workspace"
+        className={`workspace admin-workspace frozen-settings ${!sidebarCollapsed ? 'sidebar-open' : ''}`}
+        data-sidebar-collapsed={sidebarCollapsed}
       >
-        <StyledSidebarWrapper
-          className="sidebar"
-          collapsed={sidebarCollapsed}
-          sidebarWidth={sidebarWidth}
-          initialWidth={240}
-          onCollapseChange={onCollapseChange}
-          onWidthChange={onSidebarWidthChange}
-          sideActionBox={
-            <Badge
-              dot={hasChanged}
-              status="processing"
-              color={token.colorPrimary}
-              offset={[-4, 4]}
-            >
-              <SidebarBaseBtn
-                title={$fmt('common.save')}
-                icon={<SaveOutlined />}
-                blink={hasChanged}
-                onClick={handleSave}
-              />
-            </Badge>
-          }
-          innerContent={
-            <Menu
-              selectedKeys={[currModule]}
-              mode="vertical"
-              items={blockModuleOptions}
-              onClick={onModuleChange}
+        <aside className="sidebar admin-sidebar" hidden={sidebarCollapsed}>
+          <div className="sidebar-intro">
+            <div className="sidebar-top">
+              <h2 className="sidebar-caption">
+                <WorkbenchIcon name="settings" />
+                <span>{fmt('settings.frozen.sidebarTitle')}</span>
+              </h2>
+            </div>
+            <Input
+              className="sidebar-search search-field admin-sidebar-search"
+              value={sectionQuery}
+              onChange={event => setSectionQuery(event.target.value)}
+              prefix={<WorkbenchIcon name="search" />}
+              allowClear
+              placeholder={fmt('settings.frozen.search')}
+              aria-label={fmt('settings.frozen.search')}
             />
-          }
-        />
-        <div className="main-content-wrapper settings-wrapper">
-          <Form
-            form={form}
-            name="settings"
-            key={urlParams.randomId}
-            layout="vertical"
-            autoComplete="off"
-            onFinish={onFinish}
-            onValuesChange={onValuesChange}
+          </div>
+          <nav
+            className="admin-side-nav sidebar-scroll"
+            aria-label={fmt('settings.frozen.sidebarTitle')}
           >
-            {/* ******************* 通用设置 ******************* */}
-            <FormModuleCommon hidden={currModule !== 'common'} form={form} />
-
-            {/* ******************* 发送标签页相关设置 ******************* */}
-            <FormModuleSend hidden={currModule !== 'sendTabs'} form={form} />
-
-            {/* ******************* 打开标签页相关设置 ******************* */}
-            <FormModuleOpen hidden={currModule !== 'openTabs'} form={form} />
-
-            {/* ******************* 网页标题相关设置 ******************* */}
-            <FormModulePageTitle hidden={currModule !== 'pageTitleConfig'} form={form} />
-
-            {/* ******************* 全局搜索相关设置 ******************* */}
-            <FormModuleGlobalSearch hidden={currModule !== 'globalSearch'} form={form} />
-
-            {/* ******************* 其他操作相关设置 ******************* */}
-            <FormModuleOtherActions hidden={currModule !== 'otherActions'} form={form} />
-
-            {/* ******************* 展示相关设置 ******************* */}
-            <FormModuleDisplay hidden={currModule !== 'display'} form={form} />
-
-            {/* ******************* 新标签页相关设置 ******************* */}
-            <FormModuleNewtab hidden={currModule !== 'newtab'} form={form} />
-
-            {/* ******************* 快照设置 ******************* */}
-            <FormModuleSnapshot
-              hidden={currModule !== 'snapshot'}
-              form={form}
-              savedLimit={initialFormValues?.[SCHEDULED_SNAPSHOT_LIMIT]}
-            />
-
-            {/* ******************* 远程同步相关设置 ******************* */}
-            <FormModuleSync hidden={currModule !== 'sync'} form={form} />
-          </Form>
-        </div>
+            {settingsSections
+              .filter(section =>
+                (
+                  fmt(`settings.block.${section.id}`) +
+                  ' ' +
+                  section.groups
+                    .flatMap(group =>
+                      group.fields.map(field =>
+                        fmt(`settings.frozen.field.${field.key}`),
+                      ),
+                    )
+                    .join(' ')
+                )
+                  .toLocaleLowerCase()
+                  .includes(sectionQuery.toLocaleLowerCase()),
+              )
+              .map(section => (
+                <Fragment key={section.id}>
+                  {(
+                    {
+                      common: 'basic',
+                      sendTabs: 'workflow',
+                      display: 'interface',
+                      globalSearch: 'search',
+                    } as Record<string, string>
+                  )[section.id] && (
+                    <span className="admin-side-label">
+                      {fmt(
+                        `settings.frozen.nav.${({ common: 'basic', sendTabs: 'workflow', display: 'interface', globalSearch: 'search' } as Record<string, string>)[section.id]}`,
+                      )}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className={`admin-side-link ${currModule === section.id ? 'active' : ''}`}
+                    aria-current={currModule === section.id ? 'page' : undefined}
+                    onClick={() => setCurrModule(section.id)}
+                  >
+                    <WorkbenchIcon name={section.icon} />
+                    <span>{fmt(`settings.block.${section.id}`)}</span>
+                  </button>
+                </Fragment>
+              ))}
+          </nav>
+          <footer>
+            {$fmt({
+              id: 'settings.frozen.sections' as LocaleKeys,
+              values: { count: 10 },
+            })}
+          </footer>
+        </aside>
+        <main className="main admin-main">
+          <div className="main-inner admin-inner">
+            <header className="page-heading admin-heading settings-page-heading">
+              <WorkbenchPageTitle>
+                <h1>{fmt('common.settings')}</h1>
+              </WorkbenchPageTitle>
+              <div className="admin-heading-actions">
+                <span className={`save-status ${hasChanged ? 'unsaved' : ''}`}>
+                  {hasChanged ? <i /> : <CheckOutlined />}
+                  {fmt(hasChanged ? 'settings.frozen.unsaved' : 'settings.frozen.saved')}
+                </span>
+                <Button
+                  type="primary"
+                  aria-label={fmt('settings.frozen.saveChanges')}
+                  icon={<SaveOutlined />}
+                  loading={saving}
+                  disabled={!initialFormValues}
+                  onClick={handleSave}
+                >
+                  {fmt('settings.frozen.saveChanges')}
+                </Button>
+              </div>
+              <div className="settings-module-intro">
+                <span className="settings-section-icon" aria-hidden="true">
+                  <WorkbenchIcon name={activeSection.icon} />
+                </span>
+                <div>
+                  <h2>{fmt(`settings.block.${activeSection.id}`)}</h2>
+                  <p>{fmt(`settings.frozen.section.${activeSection.id}.summary`)}</p>
+                </div>
+                <span className="settings-section-counter">
+                  {settingsSections.indexOf(activeSection) + 1} /{' '}
+                  {settingsSections.length}
+                </span>
+              </div>
+            </header>
+            {loadError ? (
+              <Alert
+                type="error"
+                showIcon
+                message={fmt('common.failed')}
+                action={<Button onClick={loadSettings}>{fmt('common.reload')}</Button>}
+              />
+            ) : (
+              <Form
+                form={form}
+                name="settings"
+                layout="vertical"
+                autoComplete="off"
+                onFinish={onFinish}
+                onValuesChange={onValuesChange}
+              >
+                <SettingsFields form={form} sectionId={currModule} />
+              </Form>
+            )}
+            <p className="settings-footer-note">
+              <LockOutlined />
+              {fmt('settings.frozen.footer')}
+            </p>
+          </div>
+        </main>
+        <Button
+          className="secondary-sidebar-toggle mobile-groups icon-btn"
+          type="text"
+          aria-label={fmt(sidebarCollapsed ? 'common.expand' : 'common.collapse')}
+          aria-expanded={!sidebarCollapsed}
+          icon={<UnorderedListOutlined />}
+          onClick={() => setSidebarCollapsed(value => !value)}
+        />
       </StyledMainWrapper>
     </>
   );

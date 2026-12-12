@@ -32,42 +32,46 @@ import { HomeContext } from '../hooks/treeData';
 import MoveToModal from '../MoveToModal';
 
 const StyledGroupActionHeader = styled.div`
-  margin-bottom: 4px;
-  .group-action {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .group-action-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .group-action-btns {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  @layer woootab-legacy {
+    margin-bottom: 4px;
+    .group-action {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .group-action-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .group-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
   }
 `;
 
 const StyledMergeChoices = styled(Radio.Group)`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 320px;
-  overflow: auto;
-  label > span:last-child {
-    flex: 1;
-    min-width: 0;
-  }
-  label .tag-name,
-  label .group-name {
-    max-width: calc(50% - 12px);
-    cursor: inherit;
-  }
-  .merge-skipped {
-    margin-inline-start: 8px;
-    flex-shrink: 0;
+  @layer woootab-legacy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow: auto;
+    label > span:last-child {
+      flex: 1;
+      min-width: 0;
+    }
+    label .tag-name,
+    label .group-name {
+      max-width: calc(50% - 12px);
+      cursor: inherit;
+    }
+    .merge-skipped {
+      margin-inline-start: 8px;
+      flex-shrink: 0;
+    }
   }
 `;
 

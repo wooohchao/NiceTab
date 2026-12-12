@@ -58,6 +58,7 @@ import {
 } from '~/entrypoints/options/Layout.styled';
 
 import HotkeyList from '../components/HotkeyList';
+import WorkbenchIcon from '../components/WorkbenchIcon';
 import {
   StyledSidebarWrapper,
   StyledMainWrapper,
@@ -134,7 +135,7 @@ export default function Home() {
     useGlobalSelectionBox({
       container:
         multiSelectContainerRef.current ||
-        document.getElementById('tab-group-list-panel') ||
+        document.getElementById('main') ||
         document.body,
       isAllowed: isAllowed && !selectedTag.originData?.isLocked,
       disabledSelectors: [
@@ -147,16 +148,16 @@ export default function Home() {
     });
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    return stateUtils.state?.home?.sidebarCollapsed || false;
+    return window.innerWidth <= 700 || !!stateUtils.state?.home?.sidebarCollapsed;
   });
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    return stateUtils.state?.home?.sidebarWidth || 280;
+    return stateUtils.state?.home?.sidebarWidth || 264;
   });
   const [openedTabsCollapsed, setOpenedTabsCollapsed] = useState<boolean>(() => {
-    return stateUtils.state?.home?.rightPanelCollapsed || false;
+    return stateUtils.state?.home?.rightPanelCollapsed ?? false;
   });
   const [rightPanelWidth, setRightPanelWidth] = useState<number>(() => {
-    return stateUtils.state?.home?.rightPanelWidth || 400;
+    return stateUtils.state?.home?.rightPanelWidth || 336;
   });
 
   const onCollapseChange = (status: boolean) => {
@@ -178,10 +179,36 @@ export default function Home() {
     persistSidebarWidth(width);
   };
 
+  const [narrowPanel, setNarrowPanel] = useState(() => window.innerWidth < 1180);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  useEffect(() => {
+    if (!mobilePanelOpen) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobilePanelOpen(false);
+        document.querySelector<HTMLButtonElement>('.tabs-panel-trigger')?.focus();
+      }
+    };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [mobilePanelOpen]);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1179px)');
+    const update = () => {
+      setNarrowPanel(media.matches);
+      setMobilePanelOpen(false);
+    };
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const panelCollapsed = narrowPanel ? !mobilePanelOpen : openedTabsCollapsed;
   const onRightPanelCollapseChange = (status: boolean) => {
+    if (narrowPanel) {
+      setMobilePanelOpen(!status);
+      return;
+    }
     setOpenedTabsCollapsed(status);
     stateUtils.setStateByModule('home', { rightPanelCollapsed: status });
-    reloadOtherAdminPage();
   };
 
   const persistRightPanelWidth = useMemo(
@@ -208,7 +235,9 @@ export default function Home() {
     return {
       tree: (countInfo?.groupCount || 0) > 200 || groupCount > 30,
       // tabList: tabCount > (settings?.[TAB_COUNT_THRESHOLD] || 300),
-      tabList: tabCount > 100,
+      tabList:
+        tabCount >
+        (settingsUtils.settings?.[ENUM_SETTINGS_PROPS.TAB_COUNT_THRESHOLD] ?? 100),
     };
   }, [selectedTag.originData, countInfo?.groupCount]);
 
@@ -304,11 +333,22 @@ export default function Home() {
         }}
       >
         <StyledMainWrapper
-          className={classNames('home-wrapper')}
+          id="workspace"
+          className={classNames(
+            'home-wrapper workspace',
+            sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-open',
+            panelCollapsed ? 'panel-collapsed' : 'panel-open',
+            mobilePanelOpen && 'panel-mobile-open',
+            narrowPanel && 'narrow-panel',
+            mobilePanelOpen && 'mobile-panel-open',
+          )}
           style={
             {
+              '--left': `${sidebarCollapsed ? 0 : sidebarWidth}px`,
+              '--right': `${Math.max(0, rightPanelWidth - 12)}px`,
+              '--ui-panel': `${rightPanelWidth}px`,
               '--sidebar-grid-col': `${sidebarCollapsed ? 0 : sidebarWidth}px`,
-              '--right-panel-grid-col': `${openedTabsCollapsed ? 0 : rightPanelWidth}px`,
+              '--right-panel-grid-col': `${narrowPanel || panelCollapsed ? 0 : rightPanelWidth}px`,
             } as React.CSSProperties
           }
         >
@@ -320,27 +360,97 @@ export default function Home() {
             onCollapseChange={onCollapseChange}
             onWidthChange={onSidebarWidthChange}
             sideActionBox={
-              <>
-                <SearchTabsBtn></SearchTabsBtn>
-                {lockTagBtnVisible && (
-                  <ToggleLockedBtn
-                    isLocked={selectedTag?.originData?.isLocked}
-                    onLockStatusChange={onLockStatusChange}
-                  ></ToggleLockedBtn>
+              <Dropdown
+                trigger={['click']}
+                dropdownRender={() => (
+                  <div
+                    className="sidebar-tools-menu"
+                    style={{
+                      padding: 12,
+                      display: 'grid',
+                      gap: 12,
+                      minWidth: 240,
+                      background: token.colorBgElevated,
+                      border: `1px solid ${token.colorBorder}`,
+                      borderRadius: 12,
+                    }}
+                  >
+                    <Button
+                      type="text"
+                      icon={<WorkbenchIcon name="panel" />}
+                      onClick={() => onCollapseChange(true)}
+                    >
+                      {$fmt('common.collapse')}
+                    </Button>
+                    <ul className="count-info">
+                      <li>
+                        {$fmt('home.tag')} ({countInfo?.tagCount})
+                      </li>
+                      <li>
+                        {$fmt('home.tabGroup')} ({countInfo?.groupCount})
+                      </li>
+                      <li>
+                        {$fmt('home.tab')} ({countInfo?.tabCount})
+                      </li>
+                    </ul>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Dropdown
+                        menu={{ items: moreItems, onClick: onMoreItemClick }}
+                        trigger={['click']}
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<MenuOutlined />}
+                          aria-label={$fmt('common.more')}
+                        />
+                      </Dropdown>
+                      <SearchTabsBtn></SearchTabsBtn>
+                      {lockTagBtnVisible && (
+                        <ToggleLockedBtn
+                          isLocked={selectedTag?.originData?.isLocked}
+                          onLockStatusChange={onLockStatusChange}
+                        ></ToggleLockedBtn>
+                      )}
+                      {selectedTagKey ? (
+                        <SortingBtns onSort={onNameSort}></SortingBtns>
+                      ) : null}
+                      {selectedTagKey ? (
+                        <SortingBtns
+                          sortBy="createTime"
+                          onSort={onCreateTimeSort}
+                        ></SortingBtns>
+                      ) : null}
+                    </div>
+                  </div>
                 )}
-                {selectedTagKey ? <SortingBtns onSort={onNameSort}></SortingBtns> : null}
-                {selectedTagKey ? (
-                  <SortingBtns
-                    sortBy="createTime"
-                    onSort={onCreateTimeSort}
-                  ></SortingBtns>
-                ) : null}
-              </>
+              >
+                <Button
+                  type="text"
+                  aria-label={$fmt('common.more')}
+                  title={$fmt('common.more')}
+                  icon={<WorkbenchIcon name="more" />}
+                />
+              </Dropdown>
             }
             innerContent={
               <>
-                <div className="tag-list-title">
-                  {$fmt('home.tabGroupList')}
+                <div className="sidebar-top">
+                  <h2 className="sidebar-caption workspace-title">
+                    <WorkbenchIcon name="grid" />
+                    <span>{$fmt('workspace.space')}</span>
+                  </h2>
+                  <Button
+                    className="sidebar-new-category icon-btn small sidebar-add workspace-row-control"
+                    type="text"
+                    size="small"
+                    icon={<WorkbenchIcon name="plus" />}
+                    title={$fmt('home.addTag')}
+                    aria-label={$fmt('home.addTag')}
+                    onClick={handleTagCreate}
+                  >
+                    {$fmt('home.addTag')}
+                  </Button>
                   <StyledActionIconBtn
                     className="btn-help"
                     title={$fmt('home.helpInfo')}
@@ -349,57 +459,6 @@ export default function Home() {
                     <QuestionCircleOutlined />
                   </StyledActionIconBtn>
                 </div>
-                <ul className="count-info">
-                  <li>
-                    {$fmt('home.tag')} ({countInfo?.tagCount})
-                  </li>
-                  <li>
-                    {$fmt('home.tabGroup')} ({countInfo?.groupCount})
-                  </li>
-                  <li>
-                    {$fmt('home.tab')} ({countInfo?.tabCount})
-                  </li>
-                </ul>
-                {/* 顶部操作按钮组 */}
-                <div className="sidebar-action-btns-wrapper">
-                  <Space size={12}>
-                    <StyledActionIconBtn
-                      title={$fmt('home.collapseAll')}
-                      $size="20"
-                      onClick={() => toggleExpand(false)}
-                    >
-                      <LuFolderClosed />
-                      {/* <FolderOutlined /> */}
-                    </StyledActionIconBtn>
-                    <StyledActionIconBtn
-                      title={$fmt('home.expandAll')}
-                      $size="20"
-                      onClick={() => toggleExpand(true)}
-                    >
-                      <LuFolderOpen />
-                      {/* <FolderOpenOutlined /> */}
-                    </StyledActionIconBtn>
-                    <StyledActionIconBtn
-                      title={$fmt('home.addTag')}
-                      $size="20"
-                      onClick={handleTagCreate}
-                    >
-                      <LuFolderPlus />
-                      {/* <FolderAddOutlined /> */}
-                    </StyledActionIconBtn>
-                  </Space>
-
-                  <Dropdown
-                    menu={{ items: moreItems, onClick: onMoreItemClick }}
-                    trigger={['click']}
-                    placement="bottomLeft"
-                  >
-                    <StyledActionIconBtn className="btn-more" $size="18">
-                      <MenuOutlined />
-                    </StyledActionIconBtn>
-                  </Dropdown>
-                </div>
-
                 {/* 分类和标签组列表 */}
                 <TreeBox onAddTab={handleAddTabOpen} />
               </>
@@ -407,18 +466,39 @@ export default function Home() {
           />
 
           {/* 标签组和标签页列表 */}
-          <div ref={multiSelectContainerRef} id="tab-group-list-panel">
-            <TabGroupList virtual={virtualMap.tabList} onAddTab={handleAddTabOpen} />
+          <div ref={multiSelectContainerRef} id="main" className="main">
+            <TabGroupList
+              virtual={virtualMap.tabList}
+              onAddTab={handleAddTabOpen}
+              openedTabsCollapsed={panelCollapsed}
+              onToggleOpenedTabs={() => onRightPanelCollapseChange(!panelCollapsed)}
+            />
           </div>
 
+          <button
+            type="button"
+            className="panel-shade"
+            hidden={!mobilePanelOpen}
+            aria-label={$fmt('common.close')}
+            onClick={() => onRightPanelCollapseChange(true)}
+          />
           {/* 右侧面板 */}
           <RightPanel
-            collapsed={openedTabsCollapsed}
+            collapsed={panelCollapsed}
             panelWidth={rightPanelWidth}
             initialWidth={defaultRightPanelWidth}
             onCollapseChange={onRightPanelCollapseChange}
             onWidthChange={onRightPanelWidthChange}
           ></RightPanel>
+          <button
+            type="button"
+            className="mobile-groups icon-btn"
+            aria-label={$fmt(sidebarCollapsed ? 'common.expand' : 'common.collapse')}
+            aria-expanded={!sidebarCollapsed}
+            onClick={() => onCollapseChange(!sidebarCollapsed)}
+          >
+            <WorkbenchIcon name="folder" />
+          </button>
         </StyledMainWrapper>
 
         {/* 吸底footer */}

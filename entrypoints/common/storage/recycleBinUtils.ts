@@ -46,34 +46,24 @@ export default class RecycleBinUtils extends TabListUtils {
 
     return tagList;
   }
-  // 还原分类
+  // 先成功写入目标，再移除回收记录；失败时源记录仍可恢复。
   async recoverTag(tag: TagItem) {
-    // 从回收站中删除
-    const tagList = await this.getTagList();
-    const tagIndex = tagList.findIndex(t => t.tagId === tag.tagId);
-    if (~tagIndex) {
-      tagList.splice(tagIndex, 1);
-    }
-    await this.setTagList(tagList);
-    await this.recoverTabGroups(tag, tag.groupList);
+    return this.recoverTags([tag]);
   }
-  // 批量还原分类
   async recoverTags(tags: TagItem[]) {
-    // 从回收站中删除
-    let tagList = await this.getTagList();
-    tagList = tagList.filter(t => {
-      return !tags.some(tag => tag.tagId === t.tagId);
-    });
-    await this.setTagList(tagList);
-
-    // 还原到标签列表（如果标签列表中有相同的标签组，则合并标签组）
-    let storeTagList = await Store.tabListUtils.getTagList();
-    for (let index = tags.length - 1; index >= 0; index--) {
-      const tag = tags[index];
-      storeTagList = this.recoverTabGroupsBasic(storeTagList, tag, tag.groupList);
+    const source = await this.getTagList();
+    const restoring = source.filter(tag => tags.some(item => item.tagId === tag.tagId));
+    let destination = structuredClone(await Store.tabListUtils.getTagList());
+    for (let index = restoring.length - 1; index >= 0; index--) {
+      const tag = restoring[index];
+      destination = this.recoverTabGroupsBasic(destination, tag, tag.groupList);
     }
-    await Store.tabListUtils.setTagList(storeTagList);
-    return tagList;
+    await Store.tabListUtils.setTagList(destination);
+    const remaining = source.filter(
+      tag => !restoring.some(item => item.tagId === tag.tagId),
+    );
+    await this.setTagList(remaining);
+    return remaining;
   }
   // 全部还原
   async recoverAll() {
@@ -145,7 +135,11 @@ export default class RecycleBinUtils extends TabListUtils {
           for (let storeGroup of storeTag.groupList) {
             if (storeGroup.groupId === group.groupId) {
               isGroupInListStore = true;
-              storeGroup.tabList = [...group.tabList, ...storeGroup.tabList];
+              const existingIds = new Set(storeGroup.tabList.map(tab => tab.tabId));
+              storeGroup.tabList = [
+                ...group.tabList.filter(tab => !existingIds.has(tab.tabId)),
+                ...storeGroup.tabList,
+              ];
               break;
             }
           }
@@ -167,26 +161,79 @@ export default class RecycleBinUtils extends TabListUtils {
 
     return storeTagList;
   }
-  // 批量还原标签组（外部调用：单分类添加）
+  // 从回收站重新查找稳定 ID，保留其余未选择记录。
   async recoverTabGroups(tag: TagItem, groups: GroupItem[]) {
-    // 从回收站中删除
-    let tagList = await this.getTagList();
-    for (let t of tagList) {
-      if (t.tagId === tag.tagId) {
-        t.groupList = t.groupList?.filter(
-          g => !groups.some(group => group.groupId === g.groupId),
-        );
-        break;
-      }
-    }
-    tagList = tagList.filter(tag => tag?.groupList?.length > 0);
-    await this.setTagList(tagList);
+    const source = await this.getTagList();
+    const category = source.find(item => item.tagId === tag.tagId);
+    if (!category) return source;
+    const selected = category.groupList.filter(group =>
+      groups.some(item => item.groupId === group.groupId),
+    );
+    if (!selected.length) return source;
+    const destination = this.recoverTabGroupsBasic(
+      structuredClone(await Store.tabListUtils.getTagList()),
+      category,
+      selected,
+    );
+    await Store.tabListUtils.setTagList(destination);
+    const remaining = source
+      .map(item =>
+        item.tagId === category.tagId
+          ? {
+              ...item,
+              groupList: item.groupList.filter(
+                group =>
+                  !selected.some(
+                    selectedGroup => selectedGroup.groupId === group.groupId,
+                  ),
+              ),
+            }
+          : item,
+      )
+      .filter(item => item.groupList.length);
+    await this.setTagList(remaining);
+    return remaining;
+  }
 
-    // 还原到标签列表（如果标签列表中有相同的标签组，则合并标签组）
-    let storeTagList = await Store.tabListUtils.getTagList();
-    storeTagList = this.recoverTabGroupsBasic(storeTagList, tag, groups);
-    await Store.tabListUtils.setTagList(storeTagList);
-    return tagList;
+  async recoverTabs(tagId: string, groupId: string, tabIds: string[]) {
+    const source = await this.getTagList();
+    const category = source.find(item => item.tagId === tagId);
+    const group = category?.groupList.find(item => item.groupId === groupId);
+    if (!category || !group) return source;
+    const tabs = group.tabList.filter(tab => tabIds.includes(tab.tabId));
+    if (!tabs.length) return source;
+    const destination = this.recoverTabGroupsBasic(
+      structuredClone(await Store.tabListUtils.getTagList()),
+      category,
+      [{ ...group, tabList: tabs }],
+    );
+    await Store.tabListUtils.setTagList(destination);
+    return this.removeRecycledTabs(tagId, groupId, tabIds);
+  }
+
+  async removeRecycledTabs(tagId: string, groupId: string, tabIds: string[]) {
+    const source = await this.getTagList();
+    const remaining = source
+      .map(tag =>
+        tag.tagId === tagId
+          ? {
+              ...tag,
+              groupList: tag.groupList
+                .map(group =>
+                  group.groupId === groupId
+                    ? {
+                        ...group,
+                        tabList: group.tabList.filter(tab => !tabIds.includes(tab.tabId)),
+                      }
+                    : group,
+                )
+                .filter(group => group.tabList.length),
+            }
+          : tag,
+      )
+      .filter(tag => tag.groupList.length);
+    await this.setTagList(remaining);
+    return remaining;
   }
 
   async addTabs(tag: TagItem, group: GroupItem, tabs: TabItem[]) {

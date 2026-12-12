@@ -89,6 +89,8 @@ export default function DndComponent<IncomeData extends DragData>({
   canDrag,
   canDrop = true,
   data,
+  axis = 'vertical',
+  cardPreview = false,
   mainField, // 区分拖拽元素的唯一标识字段
   showDragPreview, // 拖拽元素自定义预览
   previewContent, // 自定义预览内容
@@ -102,6 +104,9 @@ export default function DndComponent<IncomeData extends DragData>({
   canDrop?: boolean;
   data: IncomeData;
   mainField: keyof IncomeData;
+  /** 网格卡片用左右落点确定前后插入，默认保留纵向列表的上下落点。 */
+  axis?: 'vertical' | 'horizontal';
+  cardPreview?: boolean;
   showDragPreview?: boolean;
   previewContent?: JSX.Element | string;
   onDragStateChange?: (state: DraggableStateItem, data: IncomeData) => void;
@@ -145,17 +150,61 @@ export default function DndComponent<IncomeData extends DragData>({
     if (!ref.current) return;
     const element = ref.current;
     const keyData: IncomeData = { ...data, [dndKey]: true };
+    const beforeEdge = axis === 'horizontal' ? 'left' : 'top';
+    const afterEdge = axis === 'horizontal' ? 'right' : 'bottom';
 
     return combine(
       draggable({
         element,
-        canDrag() {
+        canDrag({ input }) {
+          if (
+            cardPreview &&
+            document
+              .elementFromPoint(input.clientX, input.clientY)
+              ?.closest('.tab-card-actions, .bookmark-more')
+          )
+            return false;
           return canDrag;
         },
         getInitialData(): IncomeData {
           return getDragData();
         },
-        onGenerateDragPreview({ nativeSetDragImage }) {
+        onGenerateDragPreview({ nativeSetDragImage, location }) {
+          if (cardPreview) {
+            const bounds = element.getBoundingClientRect();
+            setCustomNativeDragPreview({
+              nativeSetDragImage,
+              getOffset: () => ({
+                x: location.current.input.clientX - bounds.left,
+                y: location.current.input.clientY - bounds.top,
+              }),
+              render({ container }) {
+                const clone = element.cloneNode(true) as HTMLElement;
+                const originals = [element, ...element.querySelectorAll('*')];
+                const copies = [clone, ...clone.querySelectorAll('*')];
+                originals.forEach((original, index) => {
+                  const style = getComputedStyle(original);
+                  const copy = copies[index] as HTMLElement;
+                  for (const property of style) {
+                    copy.style.setProperty(property, style.getPropertyValue(property));
+                  }
+                  copy.removeAttribute('id');
+                });
+                Object.assign(clone.style, {
+                  width: `${bounds.width}px`,
+                  height: `${bounds.height}px`,
+                  margin: '0',
+                  opacity: '.8',
+                  pointerEvents: 'none',
+                  boxShadow: '0 12px 28px #0002',
+                  borderRadius: '12px',
+                });
+                container.appendChild(clone);
+                return () => clone.remove();
+              },
+            });
+            return;
+          }
           const handleDragPreview = () => {
             setCustomNativeDragPreview({
               nativeSetDragImage,
@@ -209,12 +258,12 @@ export default function DndComponent<IncomeData extends DragData>({
           return attachClosestEdge(keyData, {
             element,
             input,
-            allowedEdges: ['top', 'bottom'],
+            allowedEdges: [beforeEdge, afterEdge],
           });
         },
         canDrop({ source }) {
           // console.log('dropTargetForElements-canDrop', source);
-          return canDrop && source?.data?.dndKey === dndKey;
+          return !cardPreview && canDrop && source?.data?.dndKey === dndKey;
         },
         onDrag({ self, source }) {
           const isSource = source.element === element;
@@ -235,8 +284,8 @@ export default function DndComponent<IncomeData extends DragData>({
           const isDropIndicatorHidden =
             data.groupId &&
             data.groupId === source?.data?.groupId &&
-            ((isItemBeforeSource && closestEdge === 'bottom') ||
-              (isItemAfterSource && closestEdge === 'top'));
+            ((isItemBeforeSource && closestEdge === afterEdge) ||
+              (isItemAfterSource && closestEdge === beforeEdge));
 
           if (isDropIndicatorHidden) {
             setClosestEdge(null);
@@ -244,7 +293,7 @@ export default function DndComponent<IncomeData extends DragData>({
           }
 
           if (self?.data?.isEmpty) {
-            setClosestEdge('top');
+            setClosestEdge(beforeEdge);
             return;
           }
 
@@ -274,7 +323,7 @@ export default function DndComponent<IncomeData extends DragData>({
           // console.log('dropTargetForElements--closestEdgeOfTarget', closestEdgeOfTarget);
           const sourceIndex = +(sourceData?.index || 0);
           const targetIndex =
-            +(targetData?.index || 0) + (closestEdgeOfTarget === 'top' ? 0 : 1);
+            +(targetData?.index || 0) + (closestEdgeOfTarget === beforeEdge ? 0 : 1);
           if (targetIndex < 0) {
             return;
           }
@@ -285,11 +334,21 @@ export default function DndComponent<IncomeData extends DragData>({
         },
       }),
     );
-  }, [data, dndKey, isMultiSelect, handleDragStateChange]);
+  }, [
+    data,
+    dndKey,
+    axis,
+    cardPreview,
+    canDrag,
+    canDrop,
+    isMultiSelect,
+    handleDragStateChange,
+  ]);
 
   return (
     <StyledDndWrapper
       ref={ref}
+      data-card-drag-item={cardPreview ? '' : undefined}
       className={classNames(draggableState.type, data.isDragging && draggingState.type)}
     >
       {children}

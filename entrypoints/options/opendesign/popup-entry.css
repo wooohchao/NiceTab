@@ -1,0 +1,10 @@
+@import "../../popup/App.css" layer(woootab-legacy);
+@import "./styles.css";
+@import "./admin.css";
+@import "./refinement.css";
+@import "./popup.css";
+@import "./ui-consistency.css";
+@import "./workbench-finish.css";
+@import "./text-overflow.css";
+@import "./secondary-pages.css";
+@import "./popup-bridge.css";

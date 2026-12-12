@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import type { GroupItem, TagItem } from '~/entrypoints/types';
 import { recycleUtils, tabListUtils } from '../index';
@@ -90,5 +90,63 @@ it('全部还原时，不同分类中的同 ID 记录各自还原，最终组 ID
   expect(b).toEqual([{ ...group, groupId: expect.any(String), tabList: [kept] }]);
   expect(a[0].groupId).not.toBe(b[0].groupId);
   expect([a[0].groupId, b[0].groupId]).toContain(group.groupId);
+  expect(await recycleUtils.getTagList()).toEqual([]);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it.each(['tag', 'groups', 'all'])('目标写入失败时%s恢复保留回收记录', async operation => {
+  await recycleUtils.setTagList([source]);
+  const fail = vi
+    .spyOn(tabListUtils, 'setTagList')
+    .mockRejectedValueOnce(new Error('write failed'));
+  await expect(
+    operation === 'tag'
+      ? recycleUtils.recoverTag(source)
+      : operation === 'all'
+        ? recycleUtils.recoverAll()
+        : recycleUtils.recoverTabGroups(source, [group]),
+  ).rejects.toThrow('write failed');
+  expect(await recycleUtils.getTagList()).toEqual([source]);
+  fail.mockRestore();
+});
+
+it('单条恢复仅移除指定tabId，保留同组其余记录和原始ID', async () => {
+  await tabListUtils.setTagList([tabListUtils.createStagingAreaTag()]);
+  await recycleUtils.setTagList([source]);
+  await recycleUtils.recoverTabs(source.tagId, group.groupId, [deleted.tabId]);
+  expect(
+    (await tabListUtils.getTagList()).find(tag => tag.tagId === source.tagId)?.groupList,
+  ).toEqual([{ ...group, tabList: [deleted] }]);
+  expect(await recycleUtils.getTagList()).toEqual([
+    { ...source, groupList: [{ ...group, tabList: [kept] }] },
+  ]);
+});
+
+it('单条恢复目标写入失败后仍保留该页面', async () => {
+  await recycleUtils.setTagList([source]);
+  vi.spyOn(tabListUtils, 'setTagList').mockRejectedValueOnce(new Error('write failed'));
+  await expect(
+    recycleUtils.recoverTabs(source.tagId, group.groupId, [deleted.tabId]),
+  ).rejects.toThrow('write failed');
+  expect(await recycleUtils.getTagList()).toEqual([source]);
+});
+
+it('目标成功但回收清理失败后重试，不重复插入同tabId页面', async () => {
+  await tabListUtils.setTagList([tabListUtils.createStagingAreaTag()]);
+  await recycleUtils.setTagList([source]);
+  const fail = vi
+    .spyOn(recycleUtils, 'setTagList')
+    .mockRejectedValueOnce(new Error('cleanup failed'));
+  await expect(recycleUtils.recoverTabGroups(source, [group])).rejects.toThrow(
+    'cleanup failed',
+  );
+  fail.mockRestore();
+  await recycleUtils.recoverTabGroups(source, [group]);
+  expect(
+    (await tabListUtils.getTagList()).find(tag => tag.tagId === source.tagId)?.groupList,
+  ).toEqual([group]);
   expect(await recycleUtils.getTagList()).toEqual([]);
 });

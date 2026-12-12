@@ -1,6 +1,8 @@
 import type { SnapshotLocaleKey } from './zhCN';
 
 const zhTW: Record<SnapshotLocaleKey, string> = {
+  'snapshots.details': '快照詳細資料',
+  'snapshots.ungrouped': '未分組',
   'snapshots.title': '快照',
   'snapshots.manual': '手動快照',
   'snapshots.scheduled': '定時快照',

@@ -11,6 +11,7 @@ import {
 import { eventEmitter, useIntlUtls } from '~/entrypoints/common/hooks/global';
 import { ENUM_COLORS, UNNAMED_TAG, UNNAMED_GROUP } from '~/entrypoints/common/constants';
 import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
+import WorkbenchIcon from '~/entrypoints/options/components/WorkbenchIcon';
 import EditInput from '~/entrypoints/options/components/EditInput';
 import DropComponent from '~/entrypoints/common/components/DropComponent';
 
@@ -23,7 +24,7 @@ import { type TreeDataHookProps } from '../hooks/treeData';
 import { eventEmitter as homeEventEmitter } from '../hooks/homeCustomEvent';
 
 // 渲染 treeNode 节点
-function RenderTreeNode({ node, onAction }: RenderTreeNodeProps) {
+function RenderTreeNode({ node, onAction, currentCategory }: RenderTreeNodeProps) {
   const { $fmt } = useIntlUtls();
   const nodeRef = useRef<HTMLDivElement>(null);
   const [openMenu, setOpenMenu] = useState<'contextMenu' | 'button' | null>(null);
@@ -222,8 +223,14 @@ function RenderTreeNode({ node, onAction }: RenderTreeNodeProps) {
         open={openMenu === 'contextMenu'}
         onOpenChange={open => setOpenMenu(open ? 'contextMenu' : null)}
       >
-        <StyledTreeNodeItem ref={nodeRef} className="tree-node-item">
-          <span style={{ marginRight: '4px' }}>{node.icon}</span>
+        <StyledTreeNodeItem
+          ref={nodeRef}
+          className={`tree-node-item ${node.type === 'tag' ? `category ${isStaticTag ? 'category-inbox' : ''}` : 'group-link'}${currentCategory ? ' tree-current-category selected' : ''}`}
+        >
+          <WorkbenchIcon
+            name={node.type === 'tag' ? (isStaticTag ? 'inbox' : 'folder') : 'grid'}
+            className="tree-node-kind"
+          />
           {isStaticTag ? (
             <span className="tree-node-title static">
               {$fmt('home.stagingArea') || node.title}
@@ -244,7 +251,12 @@ function RenderTreeNode({ node, onAction }: RenderTreeNodeProps) {
             </span>
           )}
 
-          <span className="tree-node-icon-group">
+          <span className="tree-node-count count">
+            {node.type === 'tag'
+              ? node.children?.length || 0
+              : node.originData.tabList?.length || 0}
+          </span>
+          <div className="tree-node-icon-group">
             <Dropdown
               {...dropdownProps}
               arrow
@@ -273,7 +285,7 @@ function RenderTreeNode({ node, onAction }: RenderTreeNodeProps) {
                 <CloseOutlined />
               </StyledActionIconBtn>
             )}
-          </span>
+          </div>
         </StyledTreeNodeItem>
       </Dropdown>
     </DropComponent>

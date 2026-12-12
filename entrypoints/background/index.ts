@@ -1,3 +1,4 @@
+import type { Runtime } from 'wxt/browser';
 import contextMenusRegister, {
   strategyHandler,
   handleSendTabsAction,
@@ -23,12 +24,20 @@ import {
 } from '~/entrypoints/common/constants';
 import type { RuntimeMessageEventProps } from '~/entrypoints/types';
 
+import { initNativeGroupSourceListener } from '~/entrypoints/common/nativeGroupSource';
+
 import { initTabListWrite } from './tabListWrite';
+import { initSiteIcons } from './siteIcons';
+import { sendRecentScope } from '~/entrypoints/common/nativeContextMenus';
+import {
+  SEND_RECENT_SCOPE,
+  type RecentGroupSend,
+} from '~/entrypoints/common/recentGroupPicker';
+import { SITE_ICON_MESSAGE } from '~/entrypoints/common/siteIcons';
 import {
   initPopup,
   initTabEventListener,
   initTabsUpdateListener,
-  initNewTabRedirectListener,
   handleSnapshotStartup,
   setBadge,
 } from './handler';
@@ -47,10 +56,10 @@ export default defineBackground(() => {
       tabListUtils.applyTabListWrite(request),
     );
   }
+  initNativeGroupSourceListener();
+  initSiteIcons();
   initPortMessageListener();
   initTabsUpdateListener();
-  // 初始化新标签页重定向监听
-  initNewTabRedirectListener();
   // 初始化tab事件
   initTabEventListener();
   // 初始化 popup 交互
@@ -58,7 +67,6 @@ export default defineBackground(() => {
   initSettingsStorageListener(async (settings, oldSettings) => {
     initTabEventListener();
     initPopup();
-    initNewTabRedirectListener();
     autoSyncAlarm.checkReset(settings, oldSettings);
     autoSaveOpenedTabsAlarm.checkReset(settings, oldSettings);
   });
@@ -147,7 +155,22 @@ export default defineBackground(() => {
     console.log('browser.runtime.onSuspend');
   });
 
-  browser.runtime.onMessage.addListener(async (msg: unknown) => {
+  browser.runtime.onMessage.addListener((msg: unknown, sender: Runtime.MessageSender) => {
+    if (
+      msg &&
+      typeof msg === 'object' &&
+      'type' in msg &&
+      msg.type === SEND_RECENT_SCOPE
+    ) {
+      if (sender.id !== browser.runtime.id || sender.frameId !== 0 || !sender.tab) return;
+      const { target, scope } = msg as RecentGroupSend;
+      return sendRecentScope(sender.tab, target, scope);
+    }
+    if (msg && typeof msg === 'object' && 'type' in msg && msg.type === SITE_ICON_MESSAGE)
+      return;
+    return handleRuntimeMessage(msg);
+  });
+  async function handleRuntimeMessage(msg: unknown) {
     // console.log('browser.runtime.onMessage--background--msg', msg);
     const {
       msgType,
@@ -185,5 +208,5 @@ export default defineBackground(() => {
     } else if (msgType === 'sendTabsActionConfirm') {
       handleSendTabsAction(data.actionName, data.targetData);
     }
-  });
+  }
 });

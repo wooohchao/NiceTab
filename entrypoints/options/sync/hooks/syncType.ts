@@ -11,9 +11,9 @@ export function useSyncType() {
         type: 'm',
         label: $fmt('settings.autoSyncTimeUnit.m'),
         unit: 'minute',
-        min: 5,
-        max: 60,
-        step: 5,
+        min: 1,
+        max: 1440,
+        step: 1,
       },
       {
         type: 'h',
@@ -28,7 +28,10 @@ export function useSyncType() {
 
   const autoSyncTypeOptions = useMemo(() => {
     return [
-      // { type: [syncTypeMap.AUTO_PULL_MERGE], label: $fmt('settings.syncType.autoPullMerge') },
+      {
+        type: syncTypeMap.AUTO_PULL_MERGE,
+        label: $fmt('settings.syncType.autoPullMerge'),
+      },
       {
         type: syncTypeMap.AUTO_PUSH_MERGE,
         label: $fmt('settings.syncType.autoPushMerge'),
@@ -46,7 +49,10 @@ export function useSyncType() {
 
   const manualSyncTypeOptions = useMemo(() => {
     return [
-      // { type: [syncTypeMap.MANUAL_PULL_MERGE], label: $fmt('settings.syncType.manualPullMerge') },
+      {
+        type: syncTypeMap.MANUAL_PULL_MERGE,
+        label: $fmt('settings.syncType.manualPullMerge'),
+      },
       {
         type: syncTypeMap.MANUAL_PUSH_MERGE,
         label: $fmt('settings.syncType.manualPushMerge'),

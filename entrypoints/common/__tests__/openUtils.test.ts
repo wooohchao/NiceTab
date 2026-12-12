@@ -105,7 +105,7 @@ describe('打开已保存标签页', () => {
     expect(openNewGroup).toHaveBeenCalledWith(
       'Group',
       ['https://a.test', 'https://b.test'],
-      expect.objectContaining({ windowId: 10, asGroup: true }),
+      expect.objectContaining({ windowId: 10, asGroup: true, sourceGroupId: 'g' }),
     );
     expect(removeNewWindowBlankTabs).toHaveBeenCalledWith(10, [12]);
     expect(openNewTab).not.toHaveBeenCalled();

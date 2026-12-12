@@ -14,6 +14,7 @@ vi.mock('~/entrypoints/options/home/constants', () => ({
   defaultGroupActions: [],
 }));
 
+import { storage } from 'wxt/storage';
 import SettingsUtils from '../settingsUtils';
 import { ENUM_SETTINGS_PROPS } from '~/entrypoints/common/constants';
 
@@ -32,6 +33,13 @@ describe('SettingsUtils', () => {
   // initialSettings 默认值
   // ==========================================================================
   describe('initialSettings 默认值', () => {
+    it('新安装默认进入工作台，已有新标签页选择仍被保留', async () => {
+      expect(settingsUtils.initialSettings.newTabDisplay).toBe('homePage');
+      expect((await settingsUtils.getSettings()).newTabDisplay).toBe('homePage');
+      await settingsUtils.setSettings({ newTabDisplay: 'default' });
+      expect((await settingsUtils.getSettings()).newTabDisplay).toBe('default');
+    });
+
     it('language 默认为 en-US', () => {
       expect(settingsUtils.initialSettings.language).toBe('en-US');
     });
@@ -76,8 +84,8 @@ describe('SettingsUtils', () => {
       expect(settingsUtils.initialSettings.groupActionBtnStyle).toBe('icon');
     });
 
-    it('showOpenedTabCount 默认为 true', () => {
-      expect(settingsUtils.initialSettings.showOpenedTabCount).toBe(true);
+    it('showOpenedTabCount 默认为 false，工具栏不再显示数字角标', () => {
+      expect(settingsUtils.initialSettings.showOpenedTabCount).toBe(false);
     });
 
     it('autoSync 默认为 false', () => {
@@ -143,6 +151,20 @@ describe('SettingsUtils', () => {
   // setSettings
   // ==========================================================================
   describe('setSettings', () => {
+    it('持久化失败时缓存和存储都保留旧设置，未保存阈值不会影响列表', async () => {
+      await settingsUtils.setSettings({
+        ...settingsUtils.initialSettings,
+        tabCountThreshold: 100,
+      });
+      const before = structuredClone(settingsUtils.settings);
+      vi.mocked(storage.setItem).mockRejectedValueOnce(new Error('disk write failed'));
+      await expect(
+        settingsUtils.setSettings({ ...before, tabCountThreshold: 100000 }),
+      ).rejects.toThrow('disk write failed');
+      expect(settingsUtils.settings).toEqual(before);
+      expect(mockStorage.get(settingsUtils.storageKey)).toEqual(before);
+    });
+
     it('存储完整设置', async () => {
       const newSettings = {
         ...settingsUtils.initialSettings,

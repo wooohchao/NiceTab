@@ -1,6 +1,6 @@
 {
   "action_openAdminTab": {
-    "message": "打开NiceTab管理后台"
+    "message": "打开woootab管理后台"
   },
   "action_sendAllTabs": {
     "message": "发送所有标签页"

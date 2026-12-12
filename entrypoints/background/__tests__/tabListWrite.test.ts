@@ -46,6 +46,22 @@ describe('后台标签列表写入队列', () => {
 
   it.each([
     { type: 'repair' },
+    {
+      type: 'saveContextTabs',
+      tabs: [
+        {
+          id: 1,
+          windowId: 10,
+          index: 0,
+          url: 'https://page.example/',
+          active: true,
+          highlighted: true,
+          pinned: false,
+          incognito: false,
+        },
+      ],
+      target: { targetTagId: 'tag', targetGroupId: 'group' },
+    },
     { type: 'remove', groupIds: ['a'] },
     { type: 'merge', groupIds: ['a', 'b'], targetTagId: 'tag', targetGroupId: 'b' },
   ] satisfies TabListWriteRequest[])('接收仅包含 $type 所需字段的请求', async request => {
@@ -60,6 +76,15 @@ describe('后台标签列表写入队列', () => {
     initTabListWrite(apply);
     const mergeTarget = { type: 'merge', targetTagId: 'tag', targetGroupId: 'b' };
     for (const invalid of [
+      { type: 'saveContextTabs' },
+      { type: 'saveContextTabs', tabs: [], target: {} },
+      {
+        type: 'saveContextTabs',
+        tabs: [{ id: 1, url: 'https://example.com' }],
+        target: { targetGroupId: 1 },
+      },
+      { type: 'saveContextTabs', tabs: [{ url: 'https://example.com' }], target: {} },
+      { type: 'saveContextTabs', tabs: [{ id: 1, url: 123 }], target: {} },
       { type: 'remove' },
       { type: 'remove', groupIds: 'a' },
       { type: 'remove', groupIds: [1] },

@@ -1,17 +1,8 @@
+import WorkbenchIcon from '../components/WorkbenchIcon';
 import { useState, memo, useCallback, useRef, useLayoutEffect } from 'react';
-import {
-  Tree,
-  Space,
-  Typography,
-  Button,
-  Checkbox,
-  Input,
-  Empty,
-  Spin,
-  theme,
-} from 'antd';
+import { Tree, Dropdown, Button, Input, Empty, Spin, theme } from 'antd';
 import type { TreeDataNode, TreeProps } from 'antd';
-import { DownOutlined } from '@ant-design/icons';
+import { FilterOutlined } from '@ant-design/icons';
 import { eventEmitter, useIntlUtls } from '~/entrypoints/common/hooks/global';
 import type {
   MoveToCallbackProps,
@@ -81,6 +72,7 @@ function TreeBox({ onAddTab }: { onAddTab?: (node: TreeDataNodeTabGroup) => void
   const multiDragGroupIdsRef = useRef<string[]>([]);
 
   const [checkedGroupKeys, setCheckedGroupKeys] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [filterList, setFilterList] = useState<string[]>([]);
   const [searchText, setSearchText] = useState<string>('');
@@ -114,9 +106,7 @@ function TreeBox({ onAddTab }: { onAddTab?: (node: TreeDataNodeTabGroup) => void
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const text = e.target?.value?.trim().toLowerCase();
       setSearchText(text);
-      if (!text) {
-        onSearch?.(text);
-      }
+      onSearch(text);
     },
     [onSearch],
   );
@@ -336,9 +326,13 @@ function TreeBox({ onAddTab }: { onAddTab?: (node: TreeDataNodeTabGroup) => void
 
   const titleRender = useCallback(
     (node: TreeDataNodeUnion) => (
-      <RenderTreeNode node={node} onAction={handleNodeAction} />
+      <RenderTreeNode
+        node={node}
+        currentCategory={node.type === 'tag' && node.key === selectedTagKey}
+        onAction={handleNodeAction}
+      />
     ),
-    [handleNodeAction],
+    [handleNodeAction, selectedTagKey],
   );
 
   // 移动标签组
@@ -423,45 +417,96 @@ function TreeBox({ onAddTab }: { onAddTab?: (node: TreeDataNodeTabGroup) => void
 
   return (
     <>
-      <Space size={8} direction="vertical" style={{ flexShrink: 0 }}>
-        <Space size={12}>
-          <Typography.Text>{$fmt('common.filter')}:</Typography.Text>
-          <Checkbox.Group
-            options={[
-              { label: $fmt('common.starred'), value: 'isStarred' },
-              { label: $fmt('common.locked'), value: 'isLocked' },
-            ]}
-            value={filterList}
-            onChange={onFilterChange}
-          ></Checkbox.Group>
-        </Space>
-
-        {/* 列表搜索框 */}
-        <Input.Search
+      <div className="tree-search-row">
+        <Input
           value={searchText}
-          style={{ marginBottom: 8 }}
           placeholder={$fmt('home.searchTagAndGroup')}
+          aria-label={$fmt('home.searchTagAndGroup')}
+          className="sidebar-search search-field"
+          prefix={<WorkbenchIcon name="search" />}
+          suffix={
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'selection',
+                    label: $fmt('common.multiSelection'),
+                    onClick: () => setSelectionMode(value => !value),
+                  },
+                  {
+                    key: 'starred',
+                    label: $fmt('common.starred'),
+                    onClick: () =>
+                      onFilterChange(
+                        filterList.includes('isStarred')
+                          ? filterList.filter(value => value !== 'isStarred')
+                          : [...filterList, 'isStarred'],
+                      ),
+                  },
+                  {
+                    key: 'locked',
+                    label: $fmt('common.locked'),
+                    onClick: () =>
+                      onFilterChange(
+                        filterList.includes('isLocked')
+                          ? filterList.filter(value => value !== 'isLocked')
+                          : [...filterList, 'isLocked'],
+                      ),
+                  },
+                  {
+                    key: 'reset',
+                    label: $fmt('workspace.allGroups'),
+                    onClick: () => onFilterChange([]),
+                  },
+                  {
+                    key: 'expand',
+                    label: $fmt('home.expandAll'),
+                    onClick: () => toggleExpand(true),
+                  },
+                  {
+                    key: 'collapse',
+                    label: $fmt('home.collapseAll'),
+                    onClick: () => toggleExpand(false),
+                  },
+                  { key: 'newTag', label: $fmt('home.addTag'), onClick: handleTagCreate },
+                ],
+              }}
+            >
+              <button
+                type="button"
+                className="tree-filter-button"
+                aria-label={$fmt('common.filter')}
+                aria-pressed={selectionMode || !!filterList.length}
+              >
+                <FilterOutlined />
+              </button>
+            </Dropdown>
+          }
           allowClear
           onChange={onSearchTextChange}
-          onSearch={onSearch}
+          onPressEnter={event => onSearch(event.currentTarget.value)}
         />
-      </Space>
-      <TreeBatchActions
-        groupRefs={selectedGroupRefs}
-        total={visibleGroups.length}
-        onSelectAll={checked =>
-          setCheckedGroupKeys(checked ? visibleGroups.map(group => group.treeKey) : [])
-        }
-        onProcessed={clearProcessed}
-        onBusyChange={setBatchBusy}
-      />
+      </div>
+
+      {(selectionMode || checkedGroupKeys.length > 0) && (
+        <TreeBatchActions
+          groupRefs={selectedGroupRefs}
+          total={visibleGroups.length}
+          onSelectAll={checked =>
+            setCheckedGroupKeys(checked ? visibleGroups.map(group => group.treeKey) : [])
+          }
+          onProcessed={clearProcessed}
+          onBusyChange={setBatchBusy}
+        />
+      )}
       <div ref={listRef} className="sidebar-tree-wrapper">
         <Spin spinning={loading} size="large">
           {searchTreeData?.length > 0 ? (
             <Tree<TreeDataNodeUnion>
               ref={treeRef}
               fieldNames={{ key: 'treeKey' }}
-              checkable
+              checkable={selectionMode || checkedGroupKeys.length > 0}
               checkedKeys={checkedKeys}
               onCheck={keys => {
                 if (batchBusy) return;
@@ -477,7 +522,7 @@ function TreeBox({ onAddTab }: { onAddTab?: (node: TreeDataNodeTabGroup) => void
               draggable={draggableConfig}
               allowDrop={allowTreeDrop}
               blockNode
-              switcherIcon={<DownOutlined />}
+              switcherIcon={<WorkbenchIcon name="chevron" />}
               autoExpandParent
               defaultExpandAll
               expandedKeys={expandedKeys}

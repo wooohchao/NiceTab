@@ -1,4 +1,62 @@
 const zhCN = {
+  'sync.frozen.bookmarkDescription': '独立保存目录、标题、网址和排序。',
+  'sync.frozen.gistGroup': 'Gist 与 WebDAV',
+  'sync.bookmarks.lockedFolders': '书签栏中存在已锁定的文件夹，请先解锁后再拉取同步。',
+  'sync.frozen.pageDescription': '连接远程存储，按自己的方式保存与同步。',
+  'sync.frozen.sidebarTitle': '远程存储',
+  'sync.frozen.search': '查找同步分区',
+  'sync.frozen.management': '同步管理',
+  'sync.frozen.newWebDAV': '新增 WebDAV 连接',
+  'sync.frozen.configured': '已配置',
+  'sync.frozen.notConfigured': '尚未配置',
+  'sync.frozen.editConnection': '编辑配置',
+  'sync.frozen.configureConnection': '配置连接',
+  'sync.frozen.connectionDescription': '通过 {provider} Gist 保存列表和偏好设置。',
+  'sync.frozen.actions': '同步操作',
+  'sync.frozen.actionsDescription': '选择方向和策略，每种覆盖操作都会再次确认。',
+  'sync.frozen.pullMerge': '拉取并合并',
+  'sync.frozen.pullMergeDescription': '保留本地内容，追加远端的不同内容。',
+  'sync.frozen.pushMerge': '合并后推送',
+  'sync.frozen.pushMergeDescription': '合并远端与本地，再保存到远端。',
+  'sync.frozen.pullForce': '覆盖本地',
+  'sync.frozen.pullForceDescription': '用远端数据替换本地，先保留书签恢复备份。',
+  'sync.frozen.pushForce': '覆盖远端',
+  'sync.frozen.pushForceDescription': '用本地数据替换远端，先备份远端。',
+  'sync.frozen.historyDescription': '记录所有已配置连接最近的实际同步结果。',
+  'sync.frozen.clearHistory': '清空记录',
+  'sync.frozen.clearHistoryConfirm':
+    '清空所有连接的本机同步记录？远端文件和已保存内容不会受到影响。',
+  'sync.frozen.provider': '远程存储',
+  'sync.frozen.emptyWebDAV': '连接你的 WebDAV 存储',
+  'sync.frozen.emptyWebDAVDescription':
+    '配置服务器地址、目录和数据文件，保留属于自己的备份。',
+  'sync.frozen.bookmarkRules': '查看合并与覆盖规则',
+  'sync.frozen.historyLoadFailed': '无法读取同步状态，请重试。',
+  'sync.frozen.connectionCount': '{count} 个远程连接',
+  'sync.bookmarks.recoveryProtected':
+    '上次书签覆盖未完整结束，原始恢复备份已受保护。合并仍可使用，新的覆盖拉取已暂停；请先下载并核对恢复内容，再明确结束保护。',
+  'sync.bookmarks.releaseRecovery': '结束备份保护',
+  'sync.bookmarks.releaseRecoveryConfirm':
+    '仅在已下载备份并处理恢复后继续。结束保护后，后续同步可以替换这份原始恢复备份。确定继续吗？',
+
+  'sync.bookmarks.title': '原生书签栏同步',
+  'sync.bookmarks.enable': '同步 Chrome 原生书签栏（仅本机开启）',
+  'sync.bookmarks.authorize': '重新授权书签',
+  'sync.bookmarks.downloadBackup': '下载最近本地书签备份',
+  'sync.bookmarks.description':
+    '开启后，书签栏随现有 Gist / WebDAV 手动和自动同步一起处理。书签使用独立文件，保留目录、标题、网址和顺序；无权限或远端没有书签文件时跳过，不清空书签。',
+  'sync.bookmarks.mergeRule':
+    '合并保留本地顺序和已有书签；同层书签以完整标题与网址配对，同名文件夹按出现顺序配对并递归合并，其余远端项目追加。账号、本地书签栏分别按出现顺序对应；没有对应书签栏时停止并报错。',
+  'sync.bookmarks.overwriteRule':
+    '覆盖拉取会替换对应书签栏内可修改的内容，先保留最近一次本地备份；覆盖推送前须成功备份远端。手动覆盖需确认；自动覆盖沿用你选择的自动同步策略。浏览器不支持跨操作事务，最终删除阶段失败时可能保留新旧内容，请先下载备份再检查。',
+  'sync.bookmarks.permissionRequired':
+    '需要书签权限；当前跳过书签同步。请在同步页重新授权。',
+  'sync.bookmarks.noBar': '未找到可修改的原生书签栏；需要 Chrome 134 或更新版本。',
+  'sync.bookmarks.invalid': '书签同步文件无效、缺失内容或超过大小限制，未替换本地书签。',
+  'sync.bookmarks.unmatchedBar': '本机没有远端对应的账号或本地书签栏，未替换书签。',
+  'sync.bookmarks.writeFailed': '书签文件写入失败。',
+  'sync.bookmarks.noBackup': '尚无本地书签同步备份。',
+
   'sync.settings': '同步设置',
   'sync.autoSync': '是否自动同步',
   'sync.syncing': '正在同步',
@@ -21,8 +79,10 @@ const zhCN = {
   'sync.syncType': '同步方式',
   'sync.syncResult': '同步结果',
   'sync.actionTip': '操作提醒',
-  'sync.actionTip.manualPullForce': '该操作将覆盖本地数据，您确定要继续吗？',
-  'sync.actionTip.manualPushForce': '该操作将覆盖远程数据，您确定要继续吗？',
+  'sync.actionTip.manualPullForce':
+    '该操作将覆盖本地标签列表；若本机已启用书签同步，也会替换对应书签栏内可修改的内容并保留备份。您确定要继续吗？',
+  'sync.actionTip.manualPushForce':
+    '该操作将覆盖远程标签列表；若本机已启用书签同步，也会在成功备份后覆盖远程书签文件。您确定要继续吗？',
   'sync.tip.auto': '以合并推送的方式按时自动同步',
   'sync.tip.autoPullMerge': '自动拉取远程数据，合并到本地',
   'sync.tip.autoPullForce': '自动拉取远程数据，覆盖本地数据',
@@ -36,7 +96,7 @@ const zhCN = {
   'sync.tip.tokenChange': '修改access token会清空本地{type}的同步历史记录',
   // 'sync.tip.contentTooLarge': '远程文件内容太大，返回的内容被 gist API 截断了，取消合并到本地',
   'sync.tip.syncHistory': '同步历史只保留最近的50条记录，您也可以手动清空历史记录',
-  'sync.tip.supportTip': '远程同步已支持标签页列表和偏好设置同步，同步操作时会同时同步标签页列表和偏好设置数据，不支持分开同步。',
+  'sync.tip.supportTip': 'woootab 支持标签列表、偏好设置和可选的 Chrome 原生书签栏同步。',
   'sync.getYourToken': '前往获取/设置 token',
   'sync.syncHistory': '同步历史记录',
   'sync.noSyncHistory': '暂无历史同步记录',
@@ -45,7 +105,8 @@ const zhCN = {
   'sync.noWebdavConnectionUrl': '未设置 WebDAV URL',
   'sync.pushToAllRemotes': '一键推送到所有远程存储（强制覆盖）',
 
-  'sync.reason.contentTooLarge': '远程文件内容太大，返回的内容被 gist API 截断了，取消合并到本地',
+  'sync.reason.contentTooLarge':
+    '远程文件内容太大，返回的内容被 gist API 截断了，取消合并到本地',
   'sync.reason.authFailed': '认证失败',
 
   'sync.connectionName': 'WebDAV 名称',
@@ -55,14 +116,20 @@ const zhCN = {
   'sync.addConfig': '新增配置',
   'sync.tip.connectionName': '用于区分多个 webDAV 的配置名称',
   'sync.tip.directory': `WebDAV 目录，可填写多级目录，如 <strong>/dir/subdir</strong>`,
-  'sync.tip.filename': `数据存储文件名，可使用任意后缀名，如 <strong>nicetab-sync.txt</strong>`,
+  'sync.tip.filename': `数据存储文件名，可使用任意后缀名，如 <strong>woootab-sync.txt</strong>`,
 
   // 备份相关
+  'sync.gist.description': '主数据 Gist 描述',
+  'sync.gist.backupDescription': '备份 Gist 描述',
+  'sync.gist.descriptionTip':
+    '用于查找同一份 Gist，不是 JSON 文件名。Gist 内分别保存列表、书签和设置。',
   'sync.bakFilename': '备份文件名',
-  'sync.tip.bakFilenameGists': '远程容灾备份文件名，或许用得上',
+  'sync.tip.bakFilenameGists':
+    '覆盖推送前保存的远程旧数据；不是另一份书签备份。备份文件名带 .backup，留空使用 woootab-backup。',
   'sync.bakDirectory': '备份目录',
-  'sync.tip.bakDirectory': 'WebDAV 远程容灾备份目录，可填写多级目录，如 <strong>/dir/subdir</strong>',
-}
+  'sync.tip.bakDirectory':
+    'WebDAV 远程容灾备份目录，可填写多级目录，如 <strong>/dir/subdir</strong>',
+};
 
 export type LocaleKey = keyof typeof zhCN;
 

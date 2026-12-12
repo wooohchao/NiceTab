@@ -853,7 +853,7 @@ export const GlobalSearchPanel = forwardRef(
     );
 
     const messageListener = useCallback(
-      async (msg: unknown) => {
+      (msg: unknown) => {
         // console.log('browser.runtime.onMessage--globalSearch', msg);
         const { msgType } = (msg || {}) as SendTabMsgEventProps;
 

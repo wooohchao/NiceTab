@@ -2,7 +2,7 @@ import React, { useRef, useCallback, useEffect } from 'react';
 import { Tabs } from 'wxt/browser';
 import { Checkbox } from 'antd';
 import type { CheckboxProps } from 'antd';
-import { CloseOutlined, CoffeeOutlined, PushpinFilled } from '@ant-design/icons';
+import { CloseOutlined, CoffeeOutlined } from '@ant-design/icons';
 import { classNames } from '~/entrypoints/common/utils';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import Favicon from '~/entrypoints/common/components/Favicon';
@@ -61,23 +61,35 @@ export default function TabItem({
     <StyledTabItem
       ref={tabRef}
       className={classNames(
-        'tab-item',
+        'tab-item open-tab',
         tab.active && 'active',
         tab.discarded && 'discarded',
         highlighted && 'highlighted',
       )}
       title={tab.title}
     >
-      <Checkbox value={tab.id} onChange={handleSelectChange} />
+      <Checkbox
+        className="open-tab-selection"
+        value={tab.id}
+        onChange={handleSelectChange}
+      />
 
-      {tab.pinned && <PushpinFilled />}
-      <Favicon pageUrl={tab.url!} favIconUrl={tab.favIconUrl}></Favicon>
-      <span className="tab-item-title" onClick={event => handleAction(event, 'active')}>
-        {tab.title}
-      </span>
+      <button
+        type="button"
+        className="open-tab-button"
+        onClick={event => handleAction(event, 'active')}
+        title={tab.title}
+      >
+        <Favicon pageUrl={tab.url!} favIconUrl={tab.favIconUrl} size={24} />
+        <span className="tab-item-title open-tab-name">{tab.title}</span>
+      </button>
 
       {!tab.active && (
         <StyledActionIconBtn
+          as="button"
+          type="button"
+          disabled={tab.discarded}
+          aria-label={$fmt(tab.discarded ? 'common.hibernated' : 'common.hibernate')}
           className={classNames('action-icon-btn', tab.discarded && 'disabled')}
           $size={16}
           title={$fmt(tab.discarded ? 'common.hibernated' : 'common.hibernate')}
@@ -88,7 +100,10 @@ export default function TabItem({
       )}
 
       <StyledActionIconBtn
-        className="action-icon-btn"
+        as="button"
+        type="button"
+        aria-label={$fmt('common.remove')}
+        className="action-icon-btn icon-btn close-tab"
         $size={16}
         $hoverColor="red"
         title={$fmt('common.remove')}

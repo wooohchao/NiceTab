@@ -1,0 +1,218 @@
+{
+  "source": "/Users/huangchao/workspace/codes/projects/design/e891da34-67ab-4c6c-95f0-b969e5e064e3",
+  "styles": [
+    {
+      "file": "styles.css",
+      "sha256": "b8752a660ba67937e5005efd32319434435dd7df86adc7c9640ea59017c0bf9b"
+    },
+    {
+      "file": "organizer.css",
+      "sha256": "1466bb7e2ec2fca988346041e85e7ca119c5106edf9493e05eb661297caee74e"
+    },
+    {
+      "file": "admin.css",
+      "sha256": "fcc8783411d44b0ea521d72f3065decf8ce69712d582e535e6ac809ef7478d66"
+    },
+    {
+      "file": "refinement.css",
+      "sha256": "a5970a5b7a7356179b07916c57b8401a7b7f12c9579a647cfd0ab5d01920a7cf"
+    },
+    {
+      "file": "precision.css",
+      "sha256": "0bfde6d0bf9d696676077fba6a419b467f40e0a8e52e00eca72500f105b3e556"
+    },
+    {
+      "file": "popup.css",
+      "sha256": "92bddcc1970c9a0950d9e573eb6552ef6f61ff7588c92f7fb0fa2d3349d7eee0"
+    },
+    {
+      "file": "ui-consistency.css",
+      "sha256": "618f77fc7e0caf891a8eeed22c69e60d7580c78efb6049041157813c45948bb6"
+    },
+    {
+      "file": "workbench-layout.css",
+      "sha256": "7761aab2a14e1b55a71deb57e4a6c7c9b0ffd190762f3f0fa59288b535f0c301"
+    },
+    {
+      "file": "workbench-finish.css",
+      "sha256": "15d716543a89f4f4af98eeed0f92f79a53eb96854ab39b83fb9eee22d70fafeb"
+    },
+    {
+      "file": "text-overflow.css",
+      "sha256": "b3d4aae1f649997d6e286001c8892c6299e3abcb4d1e6e4c8a8b6e4be20f55e9"
+    },
+    {
+      "file": "secondary-pages.css",
+      "sha256": "3ca781bfdae829ce9bab9d473c51dc2dc12360705aebf26adf6ec05dc16d7fb8"
+    }
+  ],
+  "scripts": [
+    {
+      "file": "public/opendesign/text-overflow.js",
+      "source": "text-overflow.js",
+      "sha256": "e6ca106c83df265956cf44d9ce89a229fbdc2e1d4aac50ee160aba749baa11be"
+    }
+  ],
+  "resources": [
+    {
+      "file": "entrypoints/options/opendesign/assets/fonts/lexend-bold.woff2",
+      "sha256": "68c4e239d31534f309f467d92320a349c9cf709f22202cff8171fed3baebf407"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/fonts/lexend-medium.woff2",
+      "sha256": "2c0aa3b91b939967a9660f001dc033cadb2c8b6b41c7e74237c8661934ad8d06"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/fonts/lexend-regular.woff2",
+      "sha256": "0361708fc072a1b7b21fbc1a80e868b8e037041aa8f2a47f6be3f11e27070668"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/fonts/lexend-semibold.woff2",
+      "sha256": "bdaed0498ff122944364125a4e2521fb1a6a002c95c0f1af621d01f05c15b85d"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/aliyun.png",
+      "sha256": "5487c50c8f68a8d0cda97ecb4ba50e42836f8f33c75b747632283a75a243a0d5"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/bestblogs.png",
+      "sha256": "a4cbcaafbdcab93562700718e077e9e2af5f6439b0c47846d0c661dc52c21db2"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/bigmodel.png",
+      "sha256": "f834d20e9bfdf1c0ae031668532b430aa33679db8041e2e97fcbe6891362fc99"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/bilibili.png",
+      "sha256": "798db9cb85bfbfc2a296e8d4636a9d3e80ebc1ce03f16bef1cf0d172a961d2b3"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/brave.png",
+      "sha256": "98b48f79656284e0610de072753986e6022668ef45112a15b33cb29489a008cd"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/calendar.png",
+      "sha256": "5c3154b3d33a6981d395f7eab2fc1a82ecc7666e4f1f0c1cc2bf6a30a6fa4de6"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/chatgpt.png",
+      "sha256": "d5c6195727a6a9dacd2eb541a1864c388c721c1c1a02ae384a41c35a6eea678f"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/claude.png",
+      "sha256": "f76b12ef183afb666b94f6ba11d4979b68e1e912ae1dcbe5e7bc63bc993367cd"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/collaboration.png",
+      "sha256": "f422bd8ed76f05b6de39ef4726182acf4e0c4b83c76bfcd582ac30b97da44f17"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/credits.json",
+      "sha256": "15ffc7afdd351d684d7f91b5b0cb00917e9f237368c314bd97ec34f5911485fa"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/deepseek.png",
+      "sha256": "2e6b2195af98cd78d7d40f2442bf07bcb417361d124a3e8fcda358d2a55225e8"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/document.png",
+      "sha256": "5f0ed2c4d5dd994184a64efd509492b1c0aebe5f2919e82348cf6f59bfcd14c7"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/environment.png",
+      "sha256": "f3268e76d44408467e3f49ce85fce22c3e0dc25ff261ccdc25fcfd49b72dce3b"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/gemini.png",
+      "sha256": "b8002e48cebe6fe1b1edb7634a9d3eaffc4aa33e0f47a4ea108f1afac3ea8496"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/getxapi.png",
+      "sha256": "0fc8fc33e50b47b2796463ed15a7db7392458dc31521a6f7e7f64d934ad92b62"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/gitea.png",
+      "sha256": "5b8f5452429acabe80bfa2d603d74084d6ba73c246fdee11667a399bcf940cda"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/github.png",
+      "sha256": "c5a68e9b82395cd4eae1c3cf5b54a3a7b1db8095f88dc9355861abc2d7ded195"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/google.png",
+      "sha256": "470a61e8bce8339ae1f87c7fe519848dcb159cbbef13e7e4a6b75a6eeb4d6f7d"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/hellogithub.png",
+      "sha256": "54a70054710da8e0d55b9bb8fc8ab09817903871be735bbcd522ebcc602d8b47"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/minimax-login.png",
+      "sha256": "2153151490c2a52c106919a9bd2838b5f547c3466135af2620d0b089e93b4d8f"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/minimax.png",
+      "sha256": "cb780fdf7620fa37802d5f2034eac80122504e427d25a35fc1dd218e3f4d5ca2"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/mistral.png",
+      "sha256": "2a491eaaa6cb737b6cbe42b2288fdd6c1cef7e6abdcedcd705de441747b5ff49"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/newsnow.png",
+      "sha256": "ddae2994069d1af4fce76eead08d2693a489cdf420c7feb8992dcb7173741489"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/openai.png",
+      "sha256": "cdc63b5dee8bb575627581ee5eaf65e81fa962a0ee3bfa42937093a161e6f205"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/opendesign.png",
+      "sha256": "6f6eb0231d362d24249e96bb69f2d97b8aa125b1ad94acb405849130c242e6fa"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/reddit.png",
+      "sha256": "9cf66f03f17c414e411b730b16a1106a36f25e503c7c9068927fac9c6d1ea93e"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/sign-in.png",
+      "sha256": "e91984b82330239723c116b29477192cc2f2c8d4e6fa6702f5142347742be705"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/star.png",
+      "sha256": "7fa54ca8d314cc36bde84b038de1b64da4233a6f539fec0958666063e51fcde6"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/stitch.png",
+      "sha256": "5f66c54cc3d95edf7907ca29464d9593f505ac19c75af2ae2768a631bbbc78da"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/twitterapi.png",
+      "sha256": "7a72a04bdf23786ab6be3f935c8465f45c117f78f1e2dafed353bce9627fcb89"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/volcengine.png",
+      "sha256": "6a9c828e4c02f6e7501f25115ded65448ff69e539d90a0899033cccdbd53407a"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/workbench.png",
+      "sha256": "0226a4d6e3b4dc7650c1431c7a81331f4a25f83cb57eb102d39c2ce6f72a065f"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/x.png",
+      "sha256": "8fa07a272252bc375520b1527396beeb263db9f6570dc149f7f15c5f328819c0"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/youtube.png",
+      "sha256": "bd517e7078e4a7834f02dc5ef238173298ae161c0196f0bf450c495d4303d35e"
+    },
+    {
+      "file": "entrypoints/options/opendesign/assets/icons/zhihu.png",
+      "sha256": "e9280388479126c8e020237efce1a8d500ca29d0a30d3b06b559b530a7051c09"
+    },
+    {
+      "file": "public/opendesign/icons.svg",
+      "sha256": "4f8204ba02229a5925d400f970e6de77e43958974766d5353723f88cfa558a47"
+    }
+  ]
+}

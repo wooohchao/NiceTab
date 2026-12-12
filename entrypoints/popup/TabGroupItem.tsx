@@ -1,20 +1,10 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
-import { Tabs } from 'wxt/browser';
-import {
-  RightOutlined,
-  DownOutlined,
-  CloseOutlined,
-  CoffeeOutlined,
-} from '@ant-design/icons';
+import { useEffect, useState } from 'react';
+import { browser, type Tabs } from 'wxt/browser';
+import WorkbenchIcon from '../options/components/WorkbenchIcon';
 import { classNames } from '~/entrypoints/common/utils';
-import { useIntlUtls } from '~/entrypoints/common/hooks/global';
-import { ENUM_COLORS } from '~/entrypoints/common/constants';
-import ActionBtnList, {
-  type ActionOptionItem,
-} from '~/entrypoints/common/components/ActionBtnList';
-import TabItem from './TabItem';
+import RowActions from './RowActions';
+import TabItem, { type TabActions } from './TabItem';
 import { StyledGroupWrapper } from './App.styled';
-
 export interface GroupListItem {
   groupId: number;
   groupName: string;
@@ -22,100 +12,86 @@ export interface GroupListItem {
   collapsed?: boolean;
   color?: string;
 }
-
-export type TabActions = 'active' | 'discard' | 'remove';
 export interface GroupItemProps {
   group: GroupListItem;
+  originalTabs?: Tabs.Tab[];
+  searchActive?: boolean;
   onAction: (action: TabActions, tab: Tabs.Tab) => void;
   onGroupAction?: (action: TabActions, group: GroupListItem) => void;
+  onError?: () => void;
 }
-
-export default function TabGroupItem({ group, onAction, onGroupAction }: GroupItemProps) {
-  const { $fmt } = useIntlUtls();
-  const groupRef = useRef<HTMLDivElement>(null);
-  const [collapsed, setCollapsed] = useState(group.collapsed);
-  const onToggle = useCallback(() => {
-    setCollapsed(value => !value);
-  }, []);
-
-  const autoFocus = useCallback(() => {
-    const hasActiveTab = group.tabs?.find(tab => tab.active);
-    // 如果有激活的tab，则自动展开标签组
-    if (hasActiveTab) {
-      setCollapsed(false);
-    }
-  }, [group]);
-
+export default function TabGroupItem({
+  group,
+  originalTabs,
+  searchActive,
+  onAction,
+  onGroupAction,
+  onError,
+}: GroupItemProps) {
+  const [collapsed, setCollapsed] = useState(
+    group.collapsed && !group.tabs.some(tab => tab.active),
+  );
+  const actionTabs = originalTabs || group.tabs;
+  const expanded = !!searchActive || !collapsed;
   useEffect(() => {
-    setTimeout(() => {
-      autoFocus();
-    }, 30);
-  }, []);
-
-  // 分组级批量操作
-  const handleGroupDiscard = useCallback(async () => {
-    const discardableTabs = group.tabs.filter(tab => !tab.active && !tab.discarded);
-    const discardableTabIds = discardableTabs.map(tab => tab.id!).filter(Boolean);
-    if (discardableTabIds.length > 0) {
-      await Promise.all(discardableTabIds.map(id => browser.tabs.discard(id)));
-      onGroupAction?.('discard', group);
+    if (group.tabs.some(tab => tab.active)) setCollapsed(false);
+  }, [group.tabs]);
+  const handleGroup = async (action: 'discard' | 'remove') => {
+    try {
+      if (action === 'discard') {
+        const current = await Promise.all(
+          actionTabs
+            .filter(tab => tab.id !== undefined)
+            .map(tab => browser.tabs.get(tab.id!)),
+        );
+        await Promise.all(
+          current
+            .filter(tab => !tab.active && !tab.discarded)
+            .map(tab => browser.tabs.discard(tab.id!)),
+        );
+      } else {
+        await browser.tabs.remove(
+          actionTabs.map(tab => tab.id!).filter(id => id !== undefined),
+        );
+      }
+      await onGroupAction?.(action, { ...group, tabs: actionTabs });
+    } catch {
+      onError?.();
     }
-  }, [group, onGroupAction]);
-
-  const handleGroupRemove = useCallback(async () => {
-    const tabIds = group.tabs.map(tab => tab.id!).filter(Boolean);
-    if (tabIds.length > 0) {
-      await browser.tabs.remove(tabIds);
-      onGroupAction?.('remove', group);
-    }
-  }, [group, onGroupAction]);
-
-  const groupActions: ActionOptionItem[] = useMemo(() => {
-    const discardableTabs = group.tabs.filter(tab => !tab.active && !tab.discarded);
-
-    return [
-      {
-        key: 'discard',
-        label: $fmt('common.hibernate'),
-        icon: <CoffeeOutlined />,
-        disabled: !discardableTabs?.length,
-        onClick: handleGroupDiscard,
-      },
-      {
-        key: 'remove',
-        label: $fmt('common.remove'),
-        icon: <CloseOutlined />,
-        hoverColor: ENUM_COLORS.red,
-        onClick: handleGroupRemove,
-      },
-    ];
-  }, [group]);
-
-  if (group.groupId === -1) {
-    return group.tabs?.map(tab => <TabItem key={tab.id} tab={tab} onAction={onAction} />);
-  }
-
+  };
+  if (group.groupId === -1)
+    return (
+      <div className="popup-ungrouped">
+        {group.tabs.map(tab => (
+          <TabItem key={tab.id} tab={tab} onAction={onAction} />
+        ))}
+      </div>
+    );
   return (
-    <StyledGroupWrapper
-      ref={groupRef}
-      className={classNames(collapsed && 'collapsed')}
-      $color={group.color}
-    >
-      <div className="group-title" onClick={onToggle}>
-        <div className="collapse-icon-btn">
-          {collapsed ? <RightOutlined /> : <DownOutlined />}
-        </div>
-        <div className="group-name">{group.groupName}</div>
-        <div className="group-actions" onClick={e => e.stopPropagation()}>
-          <ActionBtnList actionBtnStyle="icon" outerList={groupActions} gap={8} />
-        </div>
+    <StyledGroupWrapper className={classNames('popup-group', !expanded && 'collapsed')}>
+      <div className="group-title popup-group-heading">
+        <button
+          type="button"
+          className="group-toggle popup-group-toggle"
+          aria-expanded={expanded}
+          title={group.groupName}
+          onClick={() => setCollapsed(value => !value)}
+        >
+          <WorkbenchIcon name="folder" className="popup-folder-icon" />
+          <span className="group-name">{group.groupName}</span>
+          <small>{group.tabs.length}</small>
+        </button>
+        <RowActions
+          onToggle={() => setCollapsed(value => !value)}
+          expanded={expanded}
+          onDiscard={() => handleGroup('discard')}
+          discardDisabled={!actionTabs.some(tab => !tab.active && !tab.discarded)}
+          onRemove={() => handleGroup('remove')}
+        />
       </div>
       <div className="tab-list">
-        {group.tabs?.map(tab => (
-          <div className="tab-list-item" key={tab.id}>
-            <i className="group-color-flag"></i>
-            <TabItem tab={tab} onAction={onAction} />
-          </div>
+        {group.tabs.map(tab => (
+          <TabItem key={tab.id} tab={tab} onAction={onAction} />
         ))}
       </div>
     </StyledGroupWrapper>

@@ -15,6 +15,7 @@ import type {
 } from '~/entrypoints/types';
 
 import { settingsUtils, snapshotUtils, tabListUtils, stateUtils } from './storage';
+import { getSiteIconState, getPageOriginalIcon, type SiteIconState } from './siteIcons';
 import {
   ENUM_SETTINGS_PROPS,
   defaultLanguage,
@@ -32,6 +33,7 @@ import {
   sendRuntimeMessage,
 } from './utils';
 import { getCustomLocaleMessages } from './locale';
+import { recordNativeGroupSource } from './nativeGroupSource';
 
 const {
   LANGUAGE,
@@ -156,10 +158,11 @@ export async function getAdminTabInfo(windowId?: number) {
 export async function openAdminRoutePage(
   route: { path: string; query?: Record<string, string> },
   needOpen = true,
+  windowId?: number,
 ) {
   const paramsStr = objectToUrlParams(route?.query || {});
   const settings = await settingsUtils.getSettings();
-  const { tab, adminTabUrl } = await getAdminTabInfo();
+  const { tab, adminTabUrl } = await getAdminTabInfo(windowId);
   const urlWithParams = `${adminTabUrl}#${route.path || '/home'}${
     paramsStr ? `?${paramsStr}` : ''
   }`;
@@ -182,13 +185,18 @@ export async function openAdminRoutePage(
     // browser.tabs.reload(tab.id); // 这个方法会清空路由参数，切记
   } else {
     await browser.tabs.create({
+      ...(windowId === undefined ? {} : { windowId }),
       index: 0,
       url: urlWithParams,
       pinned: !!settings[AUTO_PIN_ADMIN_TAB],
     });
   }
 
-  cancelHighlightTabs();
+  if (windowId === undefined) cancelHighlightTabs();
+  else {
+    const highlighted = await browser.tabs.query({ highlighted: true, windowId });
+    cancelHighlightTabs(highlighted.filter(tab => !tab.url?.startsWith(adminTabUrl)));
+  }
 }
 // 多窗口时，刷新其他窗口的管理后台页面
 export async function reloadOtherAdminPage() {
@@ -213,10 +221,15 @@ export const updateAdminPageUrlDebounced = debounce(updateAdminPageUrl, 500);
 export async function openAdminTab(
   settingsData?: SettingsProps,
   params?: { tagId: string; groupId: string },
+  windowId?: number,
 ) {
   const settings = settingsData || (await settingsUtils.getSettings());
   const openAdminTabAfterSendTabs = settings[OPEN_ADMIN_TAB_AFTER_SEND_TABS];
-  await openAdminRoutePage({ path: '/home', query: params }, openAdminTabAfterSendTabs);
+  await openAdminRoutePage(
+    { path: '/home', query: params },
+    openAdminTabAfterSendTabs,
+    windowId,
+  );
 }
 // 获取过滤后的标签页
 export async function getFilteredTabs(
@@ -578,6 +591,7 @@ export async function openNewGroup(
     newWindow = false,
     windowId,
     onTabCreated,
+    sourceGroupId,
     ...updateProperties
   }: {
     discard?: boolean;
@@ -585,6 +599,7 @@ export async function openNewGroup(
     newWindow?: boolean;
     windowId?: number;
     onTabCreated?: (index: number) => void;
+    sourceGroupId?: string;
   } & TabGroups.UpdateUpdatePropertiesType = {},
 ) {
   const settings = await settingsUtils.getSettings();
@@ -613,6 +628,7 @@ export async function openNewGroup(
       tabIds: tabs.map(tab => tab.id!),
     });
     await browser.tabGroups?.update(bsGroupId, { title: groupName, ...updateProperties });
+    await recordNativeGroupSource(bsGroupId, sourceGroupId);
   } else {
     const _windowId = windowId || (await browser.windows.getCurrent()).id;
     const reverse = settings[OPENING_TABS_ORDER] === 'reverse';
@@ -648,6 +664,7 @@ export async function openNewGroup(
       createProperties: { windowId: _windowId },
     });
     await browser.tabGroups?.update(bsGroupId, { title: groupName, ...updateProperties });
+    await recordNativeGroupSource(bsGroupId, sourceGroupId);
   }
 
   return true;
@@ -691,14 +708,17 @@ export async function discardOtherTabs() {
   }
 }
 
-function transformSnapshotTab(tab: Tabs.Tab): WindowSnapshotTab {
+function transformSnapshotTab(
+  tab: Tabs.Tab,
+  iconState: SiteIconState,
+): WindowSnapshotTab {
   const url = tab.pendingUrl || tab.url || '';
   return {
     type: 'tab',
     id: getRandomId(16),
     title: tab.title || url,
     url,
-    favIconUrl: tab.favIconUrl,
+    favIconUrl: getPageOriginalIcon(url, tab.favIconUrl, iconState),
     pinned: !!tab.pinned,
     active: !!tab.active,
   };
@@ -706,13 +726,14 @@ function transformSnapshotTab(tab: Tabs.Tab): WindowSnapshotTab {
 
 async function createWindowSnapshotItems(tabs: Tabs.Tab[]) {
   const adminUrl = browser.runtime.getURL('/options.html');
+  const iconState = await getSiteIconState();
   const filteredTabs = tabs.filter(tab => tab.id && !tab.url?.startsWith(adminUrl));
 
   const items: WindowSnapshotItem[] = [];
   const savedGroupIds = new Set<number>();
   for (const tab of filteredTabs) {
     if (tab.groupId === undefined || tab.groupId === -1 || tab.pinned) {
-      items.push(transformSnapshotTab(tab));
+      items.push(transformSnapshotTab(tab, iconState));
       continue;
     }
     if (savedGroupIds.has(tab.groupId)) continue;
@@ -740,7 +761,7 @@ async function createWindowSnapshotItems(tabs: Tabs.Tab[]) {
       collapsed,
       tabs: filteredTabs
         .filter(item => item.groupId === tab.groupId && !item.pinned)
-        .map(transformSnapshotTab),
+        .map(tab => transformSnapshotTab(tab, iconState)),
     };
     items.push(group);
   }

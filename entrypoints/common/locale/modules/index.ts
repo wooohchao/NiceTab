@@ -7,6 +7,9 @@ import sync from './sync';
 import hotkeys from './hotkeys';
 import newtab from './newtab';
 import snapshots from './snapshots';
+import bookmarks from './bookmarks';
+import workspace from './workspace';
+import siteIcons from './siteIcons';
 
 const getLocales = (language: LanguageTypes) => {
   return {
@@ -18,6 +21,9 @@ const getLocales = (language: LanguageTypes) => {
     ...hotkeys[language],
     ...newtab[language],
     ...snapshots[language],
+    ...bookmarks[language],
+    ...workspace[language],
+    ...siteIcons[language],
   };
 };
 export const zhCN = getLocales('zh-CN');

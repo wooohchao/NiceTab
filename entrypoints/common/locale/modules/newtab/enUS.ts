@@ -1,6 +1,7 @@
 import { LocaleKey } from './zhCN';
 
 const enUS: Record<LocaleKey, string> = {
+  'newtab.title': 'New Tab',
   'newtab.searchEngine': 'Search Engine',
   'newtab.manageEngines': 'Manage Search Engines',
   'newtab.engineUrl': 'URL format (replace search term with "%s")',
@@ -10,7 +11,8 @@ const enUS: Record<LocaleKey, string> = {
   'newtab.searchPlaceholder': 'Type search term or URL',
   'newtab.addTab': 'Create Tab',
   'newtab.noGroups': 'No starred groups',
-  'newtab.noGroupsDesc': 'Starred tab groups in the "NiceTab Admin Page". They will be displayed on the new tab page.',
+  'newtab.noGroupsDesc':
+    'Starred tab groups in the "woootab Admin Page". They will be displayed on the new tab page.',
 };
 
 export default enUS;

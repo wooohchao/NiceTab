@@ -15,12 +15,22 @@ import { getCustomLocaleMessages } from '~/entrypoints/common/locale';
 import type { SendTargetProps, SettingsProps } from '~/entrypoints/types';
 import {
   initSettingsStorageListener,
+  initTabListStorageListener,
   settingsUtils,
   syncUtils,
   syncWebDAVUtils,
 } from './storage';
 import { getCommandsHotkeys } from './commands';
 import { pick, omit, isDomainAllowed, sendRuntimeMessage } from './utils';
+import { getNativeMenus, handleNativeContextAction } from './nativeContextMenus';
+import { createNativeMenuRegistry } from './nativeMenuRegistry';
+export { getNativeMenus } from './nativeContextMenus';
+
+import {
+  SAVE_TO_SOURCE_GROUP,
+  getNativeGroupSource,
+  saveTabToSourceGroup,
+} from './nativeGroupSource';
 
 const {
   LANGUAGE,
@@ -71,6 +81,7 @@ export const getBaseMenus = async (): Promise<CreateMenuPropertiesType[]> => {
   const tabs = await browser.tabs.query({ currentWindow: true });
   const { tab: adminTab } = await tabUtils.getAdminTabInfo();
   const currTab = tabs?.find(tab => tab.highlighted);
+  const activeTab = tabs?.find(tab => tab.active);
   const filteredTabs = await tabUtils.getFilteredTabs(tabs, settings);
   const excludeDomainsString = settings[EXCLUDE_DOMAINS_FOR_SENDING] || '';
   const isCurrTabAllowed = isDomainAllowed(currTab?.url, excludeDomainsString);
@@ -157,6 +168,25 @@ export const getBaseMenus = async (): Promise<CreateMenuPropertiesType[]> => {
       isCurrTabAllowed,
   };
 
+  const source = await getNativeGroupSource(activeTab);
+  const _saveToSourceGroup: CreateMenuPropertiesType = {
+    tag: 'common',
+    id: SAVE_TO_SOURCE_GROUP,
+    title: source
+      ? customMessages['common.saveToSourceGroup'].replace(
+          '{groupName}',
+          source.group.groupName,
+        )
+      : customMessages['common.saveToSourceGroupUnavailable'],
+    contexts,
+    enabled:
+      !!source &&
+      !!activeTab?.id &&
+      !(activeTab.pinned && !settings[ALLOW_SEND_PINNED_TABS]) &&
+      isDomainAllowed(activeTab.url, excludeDomainsString) &&
+      !activeTab.url?.startsWith(browser.runtime.getURL('/')),
+  };
+
   const _sendOtherTabs: CreateMenuPropertiesType = {
     tag: 'sendTabs',
     id: ENUM_ACTION_NAME.SEND_OTHER_TABS,
@@ -236,6 +266,7 @@ export const getBaseMenus = async (): Promise<CreateMenuPropertiesType[]> => {
   };
 
   return [
+    ...(!import.meta.env.FIREFOX ? [_saveToSourceGroup] : []),
     _openAdminTab,
     _openGlobalSearch,
     _sendAllTabs,
@@ -315,6 +346,8 @@ export const getMenus = async (): Promise<CreateMenuPropertiesType[]> => {
   const finalMenus = menuConfig
     .filter(item => item.display && item.menuId)
     .map(item => baseMenuMap[item.menuId]);
+  // 新操作直接放在菜单首位，不改变已有发送菜单的配置和语义。
+  if (!import.meta.env.FIREFOX) finalMenus.unshift(baseMenuMap[SAVE_TO_SOURCE_GROUP]);
 
   const moreThanSix = finalMenus.length > 6;
   // 前6个直接显示，其余放入"更多"菜单组
@@ -347,27 +380,33 @@ export const getMenus = async (): Promise<CreateMenuPropertiesType[]> => {
   return rootMenus;
 };
 
-// 创建 contextMenus
-async function createContextMenus(callback?: () => void) {
-  if (isCreating) return;
+const updateNativeMenus = createNativeMenuRegistry();
 
-  isCreating = true;
-  const menus = await getMenus();
-  await browser.contextMenus.removeAll();
-
-  for (let menu of menus) {
-    await browser.contextMenus.create(omit(menu, ['tag']));
+// 更新变化项，保留正在展开的原生菜单。
+export async function createContextMenus(callback?: () => void) {
+  if (isCreating) {
+    updatePending = true;
+    return;
   }
-
-  if (import.meta.env.FIREFOX) {
-    const ffTabMenus = await getBaseMenusFirefoxTab();
-    for (let menu of ffTabMenus) {
-      await browser.contextMenus.create(omit(menu, ['tag']));
+  isCreating = true;
+  try {
+    const menus = await getNativeMenus();
+    if (import.meta.env.FIREFOX) {
+      menus.push(...(await getBaseMenusFirefoxTab()).map(menu => omit(menu, ['tag'])));
+    }
+    await updateNativeMenus(menus);
+    callback?.();
+  } catch (error) {
+    console.error('Unable to create NiceTab context menus', error);
+  } finally {
+    isCreating = false;
+    if (updatePending) {
+      updatePending = false;
+      await createContextMenus();
     }
   }
-  isCreating = false;
-  callback?.();
 }
+let updatePending = false;
 
 // 根据标签页状态更新 contextMenus
 export const handleContextMenusUpdate = debounce(() => {
@@ -380,6 +419,9 @@ export async function actionHandler(
   tab?: Tabs.Tab,
 ) {
   switch (actionName) {
+    case SAVE_TO_SOURCE_GROUP:
+      await saveTabToSourceGroup(tab);
+      break;
     case ENUM_ACTION_NAME.SEND_ALL_TABS:
       await tabUtils.sendAllTabs(targetData);
       break;
@@ -466,7 +508,19 @@ export async function handleSendTabsAction(
 }
 
 // 右键菜单点击以及快捷命令操作
-export async function strategyHandler(actionName: string, tab?: Tabs.Tab) {
+export async function strategyHandler(
+  actionName: string,
+  tab?: Tabs.Tab,
+  parentId?: string,
+) {
+  if (await handleNativeContextAction(actionName, tab, parentId)) return;
+  if (actionName === SAVE_TO_SOURCE_GROUP) {
+    await actionHandler(actionName, undefined, tab);
+    return;
+  }
+  // 传统动作仍依赖当前窗口；显式范围发送和来源保存已在上方处理。
+  if (tab?.windowId !== undefined)
+    await browser.windows.update(tab.windowId, { focused: true });
   // 注释掉，放开拦截限制，在管理后台页面也允许展示发送目标选择弹窗
   // const { tab: adminTab } = await tabUtils.getAdminTabInfo();
   // const currentTabs = await browser.tabs.query({ active: true, currentWindow: true });
@@ -522,24 +576,35 @@ export async function strategyHandler(actionName: string, tab?: Tabs.Tab) {
 
 // 注册 contextMenus
 export default async function contextMenusRegister() {
-  createContextMenus(() => {
-    TAB_EVENTS.forEach(event => {
-      browser.tabs[event]?.addListener(handleContextMenusUpdate);
-      initSettingsStorageListener(handleContextMenusUpdate);
-    });
+  initTabListStorageListener(handleContextMenusUpdate);
+  browser.windows.onFocusChanged.addListener(handleContextMenusUpdate);
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (
+      area === 'session' &&
+      Object.keys(changes).some(key => key.startsWith('nativeGroupSource:'))
+    )
+      handleContextMenusUpdate();
   });
-
+  initSettingsStorageListener(handleContextMenusUpdate);
+  TAB_EVENTS.forEach(event => browser.tabs[event]?.addListener(handleContextMenusUpdate));
   // 点击右键菜单
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
     // console.log('info', info);
     // console.log('tab', tab);
 
-    // 当右键点击其他窗口的扩展图标时，窗口不会被激活，所以需要手动激活窗口，然后发送消息到该窗口
-    if (tab?.windowId) {
-      await browser.windows.update(tab.windowId, { focused: true });
+    if (info.menuItemId === SAVE_TO_SOURCE_GROUP) {
+      await strategyHandler(SAVE_TO_SOURCE_GROUP, tab);
+      return;
     }
 
-    const actionName = String(info.menuItemId);
-    strategyHandler(actionName, tab);
+    const actionName = String(info.menuItemId).replace(/^toolbar:/, '');
+    try {
+      const parentId = String(info.parentMenuItemId ?? '').replace(/^toolbar:/, '');
+      await strategyHandler(actionName, tab, parentId);
+    } catch (error) {
+      console.error('NiceTab context menu action failed', error);
+    }
+    handleContextMenusUpdate();
   });
+  await createContextMenus();
 }

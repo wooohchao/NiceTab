@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { RightOutlined, DownOutlined, PushpinFilled } from '@ant-design/icons';
+import { Fragment, useCallback, useState } from 'react';
+import { RightOutlined, DownOutlined } from '@ant-design/icons';
 import { classNames } from '~/entrypoints/common/utils';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import type {
@@ -13,16 +13,18 @@ import { StyledGroupItem, StyledTabRow } from './Snapshots.styled';
 function TabRow({ tab }: { tab: WindowSnapshotTab }) {
   const { $fmt } = useIntlUtls();
   return (
-    <StyledTabRow>
-      <Favicon pageUrl={tab.url} favIconUrl={tab.favIconUrl} />
+    <StyledTabRow className="drawer-tab">
+      <Favicon pageUrl={tab.url} favIconUrl={tab.favIconUrl} size={24} />
       <div className="detail-tab-content">
-        <div className="detail-tab-title">{tab.title || tab.url}</div>
-        <div className="detail-tab-url" title={tab.url}>
+        <strong className="detail-tab-title" title={tab.title || tab.url}>
+          {tab.title || tab.url}
+        </strong>
+        <small className="detail-tab-url" title={tab.url}>
           {tab.url}
-        </div>
+        </small>
       </div>
       {tab.pinned && (
-        <PushpinFilled className="detail-tab-icon" title={$fmt('snapshots.pinned')} />
+        <span className="detail-pinned-label">{$fmt('snapshots.pinned')}</span>
       )}
     </StyledTabRow>
   );
@@ -38,15 +40,23 @@ function GroupItem({ group }: { group: WindowSnapshotGroup }) {
 
   return (
     <StyledGroupItem className={classNames(collapsed && 'collapsed')}>
-      <div className="detail-group-header" onClick={onToggle}>
+      <button
+        type="button"
+        className="detail-group-header"
+        aria-expanded={!collapsed}
+        onClick={onToggle}
+      >
         <div className="detail-collapse-icon">
           {collapsed ? <RightOutlined /> : <DownOutlined />}
         </div>
         <span className="detail-group-color" style={{ backgroundColor: group.color }} />
-        <span className="detail-group-title">
+        <span
+          className="detail-group-title"
+          title={group.title || $fmt('common.unnamed')}
+        >
           {group.title || $fmt('common.unnamed')}
         </span>
-      </div>
+      </button>
       <div className="detail-tab-list">
         {group.tabs.map(tab => (
           <div className="detail-tab-item" key={tab.id}>
@@ -64,13 +74,26 @@ export default function SnapshotDetails({
 }: {
   record: Pick<SnapshotRecord, 'items'>;
 }) {
+  const { $fmt } = useIntlUtls();
   return (
     <div className="snapshot-details">
-      {record.items.map(item => {
+      {record.items.map((item, index) => {
         if (item.type === 'group') {
           return <GroupItem key={item.id} group={item} />;
         }
-        return <TabRow key={item.id} tab={item} />;
+        const previous = record.items[index - 1];
+        const startsSection =
+          !previous || previous.type === 'group' || previous.pinned !== item.pinned;
+        return (
+          <Fragment key={item.id}>
+            {startsSection && (
+              <h3 className="detail-loose-heading drawer-section-title">
+                {$fmt(item.pinned ? 'workspace.panelPinned' : 'snapshots.ungrouped')}
+              </h3>
+            )}
+            <TabRow tab={item} />
+          </Fragment>
+        );
       })}
     </div>
   );

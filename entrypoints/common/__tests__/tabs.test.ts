@@ -3,6 +3,7 @@ import type { WindowSnapshotTab } from '~/entrypoints/types';
 import { settingsUtils, snapshotUtils } from '../storage';
 import {
   createNewWindowForOpen,
+  createWindowSnapshotRecord,
   openNewGroup,
   removeNewWindowBlankTabs,
   restoreSnapshotRecord,
@@ -18,6 +19,7 @@ const {
   removeTabs,
   groupTabs,
   updateTab,
+  iconState,
 } = vi.hoisted(() => ({
   createWindow: vi.fn(),
   getWindow: vi.fn(),
@@ -27,10 +29,17 @@ const {
   removeTabs: vi.fn(),
   groupTabs: vi.fn(),
   updateTab: vi.fn(),
+  iconState: {
+    rules: [],
+    originalFavicons: {} as Record<string, string>,
+    knownIcons: [] as string[],
+  },
 }));
 vi.mock('wxt/browser', () => ({
   browser: {
     runtime: { getURL: (path: string) => 'chrome-extension://nicetab' + path },
+    extension: { inIncognitoContext: false },
+    storage: { local: { get: async () => ({ siteIconState: iconState }) } },
     windows: { create: createWindow, get: getWindow, getAll: getWindows },
     tabs: {
       create: createTab,
@@ -58,6 +67,7 @@ vi.mock('../storage', () => ({
 vi.mock('~/entrypoints/common/utils', () => ({
   isGroupSupported: () => true,
   getRandomId: () => 'generated-id',
+  newCreateTime: () => '2026-12-10 23:00:00',
 }));
 vi.mock('~/entrypoints/common/locale', () => ({ getCustomLocaleMessages: vi.fn() }));
 
@@ -219,4 +229,34 @@ describe('定时快照采集及恢复', () => {
       expect(snapshotUtils.endRestore).toHaveBeenCalledWith(key);
     },
   );
+});
+
+it('快照保留原生内联图标，只把已知自定义图标替换为独立原图', async () => {
+  const native = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"/%3E';
+  const custom = 'data:image/png;base64,known-custom-icon';
+  const original = 'https://snapshot-original.test/original.png';
+  iconState.knownIcons.push(custom);
+  iconState.originalFavicons['https://snapshot-original.test/page'] = original;
+  getWindow.mockResolvedValue({ id: 7 });
+  queryTabs.mockResolvedValue([
+    { id: 1, groupId: -1, url: 'https://snapshot-native.test/', favIconUrl: native },
+    {
+      id: 2,
+      groupId: -1,
+      url: 'https://snapshot-original.test/page',
+      favIconUrl: custom,
+    },
+    { id: 3, groupId: -1, url: 'https://snapshot-no-original.test/', favIconUrl: custom },
+  ]);
+  try {
+    const snapshot = await createWindowSnapshotRecord('manual', 7);
+    expect(snapshot?.items.map(item => (item as WindowSnapshotTab).favIconUrl)).toEqual([
+      native,
+      original,
+      '',
+    ]);
+  } finally {
+    iconState.knownIcons.length = 0;
+    delete iconState.originalFavicons['https://snapshot-original.test/page'];
+  }
 });

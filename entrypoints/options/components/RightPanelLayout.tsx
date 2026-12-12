@@ -11,6 +11,7 @@ import useDragResize from '~/entrypoints/options/common/hooks/useDragResize';
 export interface RightPanelLayoutProps {
   /** 是否折叠 */
   collapsed?: boolean;
+  id?: string;
   /** 面板宽度 */
   panelWidth?: number;
   /** 初始宽度 */
@@ -31,6 +32,7 @@ export interface RightPanelLayoutProps {
 
 export default function RightPanelLayout({
   collapsed = false,
+  id,
   panelWidth,
   initialWidth,
   showCollapseBtn = true,
@@ -51,6 +53,7 @@ export default function RightPanelLayout({
 
   return (
     <StyledBaseRightPanelWrapper
+      id={id}
       className={className}
       style={{ '--panel-width': `${width}px` } as React.CSSProperties}
     >

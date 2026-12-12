@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
-import { Form, Button, Radio, Input, Divider, Space, Upload, message } from 'antd';
-import type { UploadProps, RadioChangeEvent } from 'antd';
-import styled from 'styled-components';
+import { useCallback, useState, useContext, useMemo, useEffect, useRef } from 'react';
+import { Form, Button, Input, Upload, message, Modal, Alert, Tooltip } from 'antd';
+import { MenuOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { storage } from 'wxt/storage';
+import type { UploadProps } from 'antd';
 import dayjs from 'dayjs';
 import { saveAs } from 'file-saver';
 import { GlobalContext, useIntlUtls } from '~/entrypoints/common/hooks/global';
@@ -11,37 +12,99 @@ import {
   syncUtils,
   syncWebDAVUtils,
 } from '~/entrypoints/common/storage';
-import type {
-  SyncConfigProps,
-  SyncConfigWebDAVProps,
-  SyncConfigItemWebDAVProps,
-} from '~/entrypoints/types';
+
 import {
-  extContentFormatCheck,
-  extContentImporter,
   extContentExporter,
   sendRuntimeMessage,
-  html2niceTab,
   niceTab2html,
 } from '~/entrypoints/common/utils';
 import { reloadOtherAdminPage } from '~/entrypoints/common/tabs';
+import { StyledCollectionLayout } from '../components/CollectionPage.styled';
+import { settingsSections } from '../settings/settings-schema';
+import {
+  importSavedTabs,
+  importPreferences,
+  exportPreferences,
+  importSyncConfiguration,
+  IMPORT_BACKUP_KEY,
+} from './importActions';
+import WorkbenchSidebarNav from '../components/WorkbenchSidebarNav';
+import { useWorkbenchNavigation } from '~/entrypoints/common/components/WorkbenchNavigation';
+import WorkbenchIcon from '../components/WorkbenchIcon';
+import WorkbenchPageTitle from '../components/WorkbenchPageTitle';
+import { StyledImportExport } from './ImportExport.styled';
 import { initialValues, formatTypeOptions, importModeOptions } from './constants';
 
-const StyledWrapper = styled.div`
-  .module-title {
-    margin-top: 24px;
-    margin-bottom: 12px;
-    font-size: 20px;
-    font-weight: bold;
-  }
-`;
+function ImportModeControl({
+  value,
+  onChange,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+}) {
+  const { $fmt } = useIntlUtls();
+  return (
+    <div className="import-mode-switch">
+      {importModeOptions.map(item => (
+        <label key={item.type}>
+          <input
+            type="radio"
+            name="importMode"
+            value={item.type}
+            checked={value === String(item.type)}
+            onChange={() => onChange?.(String(item.type))}
+          />
+          <span>
+            {$fmt({
+              id: 'importExport.importMode.optionLabel',
+              values: { label: item.label },
+            })}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
 
 export default function ImportExport() {
+  const { navigate: navigatePage } = useWorkbenchNavigation();
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
+  const [modal, modalContext] = Modal.useModal();
+  const [section, setSection] = useState(() => {
+    const value = new URLSearchParams(window.location.hash.split('?')[1]).get('module');
+    return value === 'settings' || value === 'syncConfig' ? value : 'tabs';
+  });
+  const changeSection = (key: string) => {
+    setSection(key);
+    const params = new URLSearchParams(window.location.hash.split('?')[1]);
+    params.set('module', key);
+    navigatePage('/import-export?' + params);
+  };
+  useEffect(() => {
+    const read = () => {
+      const value = new URLSearchParams(window.location.hash.split('?')[1]).get('module');
+      setSection(value === 'settings' || value === 'syncConfig' ? value : 'tabs');
+    };
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const [sectionQuery, setSectionQuery] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 760);
+  const [lockedImport, setLockedImport] = useState(false);
+  const [counts, setCounts] = useState({ groups: 0, tabs: 0 });
+  const importing = useRef(false);
+  useEffect(() => {
+    tabListUtils.getTagList().then(tags => {
+      const groups = tags.flatMap(tag => tag.groupList);
+      setCounts({
+        groups: groups.length,
+        tabs: groups.reduce((n, group) => n + group.tabList.length, 0),
+      });
+    });
+  }, []);
   const { $fmt } = useIntlUtls();
   const NiceGlobalContext = useContext(GlobalContext);
-  const [exportContent, setExportContent] = useState('');
   const [formatType, setFormatType] = useState(1);
   const [importMode, setImportMode] = useState('append');
   const [exportFormatType, setExportFormatType] = useState(1);
@@ -58,68 +121,74 @@ export default function ImportExport() {
       formatTypeOptions[0];
     return option.extname;
   }, [formatType]);
-  // 导入操作
-  const handleImport = async (value?: string) => {
-    const importContent = value || form.getFieldValue('importContent');
+  const importContent = async (content: string, html = false) => {
+    if (importing.current) return;
+    importing.current = true;
+    setLockedImport(false);
     setImportLoading(true);
-    setTimeout(async () => {
-      // 防止导入的内容与所选的格式不匹配，先自动识别格式
-      const funcName = extContentFormatCheck(importContent) || 'niceTab';
-      try {
-        const tagList = extContentImporter?.[funcName]?.(importContent);
-        await tabListUtils.importTags(tagList, importMode);
-
-        messageApi.success(
-          $fmt({ id: 'common.actionSuccess', values: { action: $fmt('common.import') } }),
-        );
+    try {
+      const success = await importSavedTabs(
+        content,
+        importMode,
+        async stats =>
+          !!(await modal.confirm({
+            title: $fmt('common.confirmReminder'),
+            content: (
+              <>
+                <p>{$fmt({ id: 'workspace.importPreview', values: stats })}</p>
+                {importMode === 'overwrite' && (
+                  <p>{$fmt('workspace.overwriteConfirm')}</p>
+                )}
+              </>
+            ),
+            okText: $fmt('common.import'),
+            cancelText: $fmt('common.cancel'),
+            okButtonProps: { danger: importMode === 'overwrite' },
+          })),
+        html,
+        formatTypeOptions.find(option => option.type === formatType)?.funcName,
+      );
+      if (success) {
+        messageApi.success($fmt('importExport.importSuccess'));
         form.setFieldValue('importContent', '');
-      } catch {
-        messageApi.error($fmt('importExport.importFailed'));
+        const tags = await tabListUtils.getTagList();
+        const groups = tags.flatMap(tag => tag.groupList);
+        setCounts({
+          groups: groups.length,
+          tabs: groups.reduce((n, group) => n + group.tabList.length, 0),
+        });
       }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'importLocked')
+        setLockedImport(true);
+      else messageApi.error($fmt('importExport.importFailed'));
+    } finally {
       setImportLoading(false);
-    }, 500);
+      importing.current = false;
+    }
   };
-  // 选择文件导入
-  const handleSelectFile: UploadProps['beforeUpload'] = file => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = reader.result as string;
-      handleImport(content);
+  const handleImport = () => importContent(form.getFieldValue('importContent') || '');
+  const selectImport =
+    (html = false): UploadProps['beforeUpload'] =>
+    file => {
+      const reader = new FileReader();
+      reader.onload = () => importContent(String(reader.result || ''), html);
+      reader.onerror = () => messageApi.error($fmt('importExport.importFailed'));
+      reader.readAsText(file);
+      return false;
     };
-    reader.readAsText(file);
-    return false;
-  };
-
-  // 导入html文件
-  const handleImportHtml = async (importContent: string) => {
-    setImportLoading(true);
-    setTimeout(async () => {
-      try {
-        const tagList = html2niceTab(importContent);
-        await tabListUtils.importTags(tagList, importMode);
-
-        messageApi.success(
-          $fmt({ id: 'common.actionSuccess', values: { action: $fmt('common.import') } }),
-        );
-      } catch {
-        messageApi.error($fmt('importExport.importFailed'));
-      }
-      setImportLoading(false);
-    }, 500);
-  };
-  // 选择文件导入
-  const handleSelectHtmlFile: UploadProps['beforeUpload'] = file => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = reader.result as string;
-      handleImportHtml(content);
-    };
-    reader.readAsText(file);
-    return false;
-  };
-
-  const onExportFormatTypeChange = (e: RadioChangeEvent) => {
-    setExportFormatType(e.target.value);
+  const handleSelectFile = selectImport();
+  const handleSelectHtmlFile = selectImport(true);
+  const downloadImportBackup = async (key: `local:${string}` = IMPORT_BACKUP_KEY) => {
+    const backup = await storage.getItem(key);
+    if (!backup) {
+      messageApi.info($fmt('common.noData'));
+      return;
+    }
+    saveAs(
+      new Blob([JSON.stringify(backup)], { type: 'application/json;charset=utf-8' }),
+      'woootab-before-import.json',
+    );
   };
 
   // 获取导出文本内容
@@ -130,312 +199,505 @@ export default function ImportExport() {
     const funcName = formatOption?.funcName || 'niceTab';
     try {
       const content = extContentExporter?.[funcName]?.(exportTagList);
-      setExportContent(content);
       return content;
     } catch (err) {
       console.error(err);
-      return '';
+      throw err;
     }
   }, [exportFormatType]);
 
-  // 导出文件
-  const handleDownload = useCallback(async () => {
+  const handleDownload = async () => {
     setDownloadLoading(true);
-    setTimeout(async () => {
+    try {
       const now = dayjs().format('YYYY-MM-DD_HHmmss');
       const { label, extname, fileType } =
-        formatTypeOptions.find(item => item.type == exportFormatType) ||
+        formatTypeOptions.find(item => item.type === exportFormatType) ||
         formatTypeOptions[0];
-      const fileName = `export_${label}_${now}.${extname}`;
       const content = await getExportContent();
-      saveAs(new Blob([content], { type: `${fileType};charset=utf-8` }), fileName);
+      saveAs(
+        new Blob([content], { type: `${fileType};charset=utf-8` }),
+        `export_${label}_${now}.${extname}`,
+      );
+    } catch {
+      messageApi.error(
+        $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.export') } }),
+      );
+    } finally {
       setDownloadLoading(false);
-    }, 500);
-  }, [exportFormatType]);
-
-  // 导出为html格式
-  const saveAsHtml = useCallback(async () => {
+    }
+  };
+  const saveAsHtml = async () => {
     setDownloadLoading(true);
-    setTimeout(async () => {
-      const now = dayjs().format('YYYY-MM-DD_HHmmss');
-
-      const exportTagList = await tabListUtils.exportTags();
-      const content = await niceTab2html(exportTagList);
-      const fileName = `export_NiceTab_html_${now}.html`;
-      saveAs(new Blob([content], { type: `text/html;charset=utf-8` }), fileName);
+    try {
+      const content = niceTab2html(await tabListUtils.exportTags());
+      saveAs(
+        new Blob([content], { type: 'text/html;charset=utf-8' }),
+        `export_woootab_html_${dayjs().format('YYYY-MM-DD_HHmmss')}.html`,
+      );
+    } catch {
+      messageApi.error(
+        $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.export') } }),
+      );
+    } finally {
       setDownloadLoading(false);
-    }, 500);
-  }, []);
+    }
+  };
 
-  // 选择设置文件导入
-  const handleSelectSettingsFile: UploadProps['beforeUpload'] = file => {
+  // 偏好设置和快照上限使用各自既有存储及后台确认链。
+  const handleSelectSettingsFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = async () => {
       setSettingsImportLoading(true);
-      const content = reader.result as string;
       try {
-        const settings = JSON.parse(content);
-        await settingsUtils.setSettings(settings);
-        NiceGlobalContext.setSettings(settingsUtils.settings);
-        sendRuntimeMessage({ msgType: 'setLocale', data: { locale: settings.language } });
-        reloadOtherAdminPage();
-        messageApi.success(
-          $fmt({ id: 'common.actionSuccess', values: { action: $fmt('common.import') } }),
+        const success = await importPreferences(
+          String(reader.result || ''),
+          async () =>
+            !!(await modal.confirm({
+              title: $fmt('common.confirmReminder'),
+              content: $fmt('importExport.settingsModuleTitle'),
+              okText: $fmt('common.import'),
+            })),
+          async count =>
+            !!(await modal.confirm({
+              title: $fmt('common.confirmReminder'),
+              content: $fmt({ id: 'settings.snapshotTrimConfirm', values: { count } }),
+            })),
         );
-      } catch (err) {
-        console.error(err);
+        if (!success) return;
+        const settings = await settingsUtils.getSettings();
+        NiceGlobalContext.setSettings(settings);
+        if (settings.language)
+          sendRuntimeMessage({
+            msgType: 'setLocale',
+            data: { locale: settings.language },
+          });
+        reloadOtherAdminPage();
+        messageApi.success($fmt('importExport.importSuccess'));
+      } catch {
+        messageApi.error($fmt('importExport.importFailed'));
+      } finally {
+        setSettingsImportLoading(false);
       }
-      setSettingsImportLoading(false);
     };
+    reader.onerror = () => messageApi.error($fmt('importExport.importFailed'));
     reader.readAsText(file);
     return false;
   };
 
-  // 导出设置文件
-  const handleSettingsDownload = useCallback(async () => {
+  const handleSettingsDownload = async () => {
     setSettingsDownloadLoading(true);
-    setTimeout(async () => {
-      const now = dayjs().format('YYYY-MM-DD_HHmmss');
-      const fileName = `export_NiceTab_settings_${now}.json`;
-      const settings = await settingsUtils.getSettings();
-      const content = JSON.stringify(settings);
-      saveAs(new Blob([content], { type: `application/json;charset=utf-8` }), fileName);
+    try {
+      saveAs(
+        new Blob([JSON.stringify(await exportPreferences())], {
+          type: 'application/json;charset=utf-8',
+        }),
+        `export_woootab_settings_${dayjs().format('YYYY-MM-DD_HHmmss')}.json`,
+      );
+    } catch {
+      messageApi.error(
+        $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.export') } }),
+      );
+    } finally {
       setSettingsDownloadLoading(false);
-    }, 100);
-  }, [exportFormatType]);
-
-  // 导出远程同步配置
-  const handleSyncConfigDownload = useCallback(async () => {
+    }
+  };
+  const handleSyncConfigDownload = async () => {
     setSyncConfigDownloadLoading(true);
-    setTimeout(async () => {
-      try {
-        const now = dayjs().format('YYYY-MM-DD_HHmmss');
-        const fileName = `export_NiceTab_sync-config_${now}.json`;
-        const syncConfig = await syncUtils.getConfig();
-        const syncWebDAVConfig = await syncWebDAVUtils.getConfig();
-        const content = JSON.stringify({ syncConfig, syncWebDAVConfig });
-        saveAs(new Blob([content], { type: `application/json;charset=utf-8` }), fileName);
-      } catch (err) {
-        console.error(err);
-      }
+    try {
+      const content = JSON.stringify({
+        syncConfig: await syncUtils.getConfig(),
+        syncWebDAVConfig: await syncWebDAVUtils.getConfig(),
+      });
+      saveAs(
+        new Blob([content], { type: 'application/json;charset=utf-8' }),
+        `export_woootab_sync-config_${dayjs().format('YYYY-MM-DD_HHmmss')}.json`,
+      );
+    } catch {
+      messageApi.error(
+        $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.export') } }),
+      );
+    } finally {
       setSyncConfigDownloadLoading(false);
-    }, 100);
-  }, []);
+    }
+  };
 
-  // 导入远程同步配置（合并策略）
-  const handleSelectSyncConfigFile: UploadProps['beforeUpload'] = file => {
+  // 同步配置仍按原Gist令牌和WebDAV label合并，不改远端协议。
+  const handleSelectSyncConfigFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = async () => {
       setSyncConfigImportLoading(true);
-      const content = reader.result as string;
       try {
-        const data = JSON.parse(content);
-        // 合并 Gist 配置
-        if (data.syncConfig) {
-          const currentGistConfig = await syncUtils.getConfig();
-          const importedConfig = data.syncConfig as SyncConfigProps;
-          const mergedGistConfig: SyncConfigProps = {
-            github: { ...currentGistConfig.github },
-            gitee: { ...currentGistConfig.gitee },
-          };
-          if (importedConfig.github && importedConfig.github.accessToken) {
-            mergedGistConfig.github = { ...importedConfig.github };
-          }
-          if (importedConfig.gitee && importedConfig.gitee.accessToken) {
-            mergedGistConfig.gitee = { ...importedConfig.gitee };
-          }
-
-          await syncUtils.setConfig(mergedGistConfig);
-        }
-        // 合并 WebDAV 配置（根据 label 判断是否同一配置项）
-        if (data.syncWebDAVConfig) {
-          const currentWebDAVConfig = await syncWebDAVUtils.getConfig();
-          const importedWebDAVConfig = data.syncWebDAVConfig as SyncConfigWebDAVProps;
-          const importedList = importedWebDAVConfig.configList || [];
-          const currentList = currentWebDAVConfig.configList || [];
-          const mergedListMap = new Map<
-            SyncConfigItemWebDAVProps['label'],
-            SyncConfigItemWebDAVProps
-          >();
-          currentList.forEach(item => mergedListMap.set(item.label, item));
-          importedList.forEach(item => mergedListMap.set(item.label, item));
-          const mergedList = Array.from(mergedListMap.values());
-
-          await syncWebDAVUtils.setConfig({ configList: mergedList });
-        }
-        messageApi.success(
-          $fmt({ id: 'common.actionSuccess', values: { action: $fmt('common.import') } }),
+        const success = await importSyncConfiguration(
+          String(reader.result || ''),
+          async () =>
+            !!(await modal.confirm({
+              title: $fmt('common.confirmReminder'),
+              content: $fmt('importExport.syncConfigModuleTitle'),
+              okText: $fmt('common.import'),
+            })),
         );
-      } catch (err) {
-        console.error(err);
+        if (success) messageApi.success($fmt('importExport.importSuccess'));
+      } catch {
         messageApi.error($fmt('importExport.importFailed'));
+      } finally {
+        setSyncConfigImportLoading(false);
       }
-      setSyncConfigImportLoading(false);
     };
+    reader.onerror = () => messageApi.error($fmt('importExport.importFailed'));
     reader.readAsText(file);
     return false;
   };
 
+  const sections = [
+    {
+      key: 'tabs',
+      icon: <WorkbenchIcon name="import" />,
+      label: $fmt({ id: 'importExport.moduleTitle', values: { action: 'other' } }),
+    },
+    {
+      key: 'settings',
+      icon: <WorkbenchIcon name="settings" />,
+      label: $fmt('settings.frozen.sidebarTitle'),
+    },
+    {
+      key: 'syncConfig',
+      icon: <WorkbenchIcon name="cloud" />,
+      label: $fmt('settings.block.sync'),
+    },
+  ].filter(item =>
+    item.label.toLocaleLowerCase().includes(sectionQuery.toLocaleLowerCase()),
+  );
+  const uploadButton = (
+    handler: UploadProps['beforeUpload'],
+    loading: boolean,
+    accept = '.json',
+    label = $fmt('importExport.importFromFile'),
+  ) => (
+    <Upload accept={accept} showUploadList={false} beforeUpload={handler}>
+      <Button className="button secondary" loading={loading}>
+        {label}
+      </Button>
+    </Upload>
+  );
   return (
-    <>
+    <StyledCollectionLayout
+      data-sidebar-collapsed={sidebarCollapsed}
+      id="admin-workspace"
+      className={`workspace admin-workspace import-export-page${sidebarCollapsed ? ' sidebar-collapsed' : ' sidebar-open'}`}
+    >
       {contextHolder}
-      <StyledWrapper>
-        {/* 标签导入 */}
-        <Divider>
-          {$fmt({ id: 'importExport.moduleTitle', values: { action: 'import' } })}
-        </Divider>
-        <Form
-          form={form}
-          name="imports"
-          layout="vertical"
-          initialValues={initialValues}
-          autoComplete="off"
-        >
-          <Form.Item
-            label={$fmt({ id: 'importExport.formatType', values: { action: 'import' } })}
-            name="formatType"
-          >
-            <Radio.Group onChange={e => setFormatType(e.target.value)}>
-              {formatTypeOptions.map(item => (
-                <Radio value={item.type} key={item.type}>
-                  {$fmt({
-                    id: 'importExport.formatType.optionLabel',
-                    values: { label: item.label },
-                  })}
-                </Radio>
-              ))}
-            </Radio.Group>
-          </Form.Item>
-          <Form.Item label={$fmt('importExport.importMode')} name="importMode">
-            <Radio.Group onChange={e => setImportMode(e.target.value)}>
-              {importModeOptions.map(item => (
-                <Radio value={item.type} key={item.type}>
-                  {$fmt({
-                    id: 'importExport.importMode.optionLabel',
-                    values: { label: item.label },
-                  })}
-                </Radio>
-              ))}
-            </Radio.Group>
-          </Form.Item>
-          <Form.Item label={$fmt('importExport.importContent')} name="importContent">
-            <Input.TextArea autoSize={{ minRows: 8, maxRows: 16 }} />
-          </Form.Item>
-          <Form.Item>
-            <Space size={12} align="center">
-              <Button
-                type="primary"
-                loading={importLoading}
-                onClick={() => handleImport()}
-              >
-                {$fmt('importExport.importFromText')}
-              </Button>
-              <Upload
-                accept={`.${importFileExtname}`}
-                showUploadList={false}
-                beforeUpload={handleSelectFile}
-              >
-                <Button type="primary" loading={importLoading}>
-                  {$fmt('importExport.importFromFile')}
-                </Button>
-              </Upload>
-              <Upload
-                accept=".html"
-                showUploadList={false}
-                beforeUpload={handleSelectHtmlFile}
-              >
-                <Button type="primary" loading={importLoading}>
-                  {$fmt('importExport.importFromHTML')}
-                </Button>
-              </Upload>
-            </Space>
-          </Form.Item>
-        </Form>
-
-        {/* 标签导出模块 */}
-        <Divider>
-          {$fmt({ id: 'importExport.moduleTitle', values: { action: 'export' } })}
-        </Divider>
-        <Form name="exports" layout="vertical" autoComplete="off">
-          {/* <Form.Item
-            label={$fmt({ id: 'importExport.formatType', values: { action: 'export' } })}
-          >
-            <Radio.Group value={exportFormatType} onChange={onExportFormatTypeChange}>
-              {formatTypeOptions.map((item) => (
-                <Radio value={item.type} key={item.type}>
-                  {item.label}
-                </Radio>
-              ))}
-            </Radio.Group>
-          </Form.Item> */}
-          <Space size={12} align="center">
-            <Form.Item>
-              <Space size={12} align="center">
-                <Button type="primary" loading={downloadLoading} onClick={handleDownload}>
-                  {$fmt('importExport.exportToFile')}
-                </Button>
-              </Space>
-            </Form.Item>
-            <Form.Item>
-              <Space size={12} align="center">
-                <Button type="primary" loading={downloadLoading} onClick={saveAsHtml}>
-                  {$fmt('importExport.saveAsHtml')}
-                </Button>
-              </Space>
-            </Form.Item>
-          </Space>
-        </Form>
-      </StyledWrapper>
-
-      {/* 偏好设置导入模块 */}
-      <Divider>{$fmt('importExport.settingsModuleTitle')}</Divider>
-      <Form name="settingsImports" layout="vertical" autoComplete="off">
-        <Form.Item>
-          <Space size={12} align="center">
-            <Upload
-              accept={'.json'}
-              showUploadList={false}
-              beforeUpload={handleSelectSettingsFile}
-            >
-              <Button type="primary" loading={settingsImportLoading}>
-                {$fmt('importExport.importFromFile')}
-              </Button>
-            </Upload>
-            <Button
-              type="primary"
-              loading={settingsDownloadLoading}
-              onClick={handleSettingsDownload}
-            >
-              {$fmt('importExport.exportToFile')}
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
-
-      {/* 远程同步配置导入导出模块 */}
-      <Divider>{$fmt('importExport.syncConfigModuleTitle')}</Divider>
-      <Form name="syncConfigImports" layout="vertical" autoComplete="off">
-        <Form.Item>
-          <Space size={12} align="center">
-            <Upload
-              accept={'.json'}
-              showUploadList={false}
-              beforeUpload={handleSelectSyncConfigFile}
-            >
-              <Button type="primary" loading={syncConfigImportLoading}>
-                {$fmt('importExport.importFromFile')}
-              </Button>
-            </Upload>
-            <Button
-              type="primary"
-              loading={syncConfigDownloadLoading}
-              onClick={handleSyncConfigDownload}
-            >
-              {$fmt('importExport.exportToFile')}
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
-    </>
+      {modalContext}
+      <aside className="sidebar admin-sidebar collection-sidebar">
+        <div className="sidebar-top">
+          <h2 className="collection-sidebar-title sidebar-caption">
+            <WorkbenchIcon name="import" />
+            {$fmt('workspace.dataMigration')}
+          </h2>
+        </div>
+        <Input
+          className="collection-sidebar-search sidebar-search search-field admin-sidebar-search"
+          prefix={<WorkbenchIcon name="search" />}
+          value={sectionQuery}
+          onChange={event => setSectionQuery(event.target.value)}
+          allowClear
+          placeholder={$fmt('workspace.sectionSearch')}
+          aria-label={$fmt('workspace.sectionSearch')}
+        />
+        <WorkbenchSidebarNav
+          items={sections}
+          selectedKey={section}
+          onSelect={changeSection}
+        />
+      </aside>
+      <div className="collection-body main admin-main">
+        <StyledImportExport className="collection-body-inner main-inner admin-inner">
+          <header className="collection-page-header page-heading admin-heading">
+            <WorkbenchPageTitle>
+              <h1 className="collection-page-title">{$fmt('common.importExport')}</h1>
+            </WorkbenchPageTitle>
+          </header>
+          {lockedImport && (
+            <Alert
+              type="warning"
+              showIcon
+              message={$fmt('workspace.importLocked')}
+              action={<Button onClick={() => navigatePage('/home')}>{$fmt('common.list')}</Button>}
+            />
+          )}
+          {section === 'tabs' ? (
+            <div className="transfer-grid">
+              <section className="transfer-section admin-card import-section">
+                <header className="transfer-section-header admin-card-header">
+                  <div>
+                    <h2 className="module-title">
+                      {$fmt({
+                        id: 'importExport.moduleTitle',
+                        values: { action: 'import' },
+                      })}
+                    </h2>
+                    <p>{$fmt('workspace.importDescription')}</p>
+                  </div>
+                </header>
+                <div className="transfer-body admin-body">
+                  <Form
+                    form={form}
+                    name="imports"
+                    layout="vertical"
+                    initialValues={initialValues}
+                    autoComplete="off"
+                  >
+                    <label className="admin-field">
+                      <span>
+                        {$fmt({
+                          id: 'importExport.formatType',
+                          values: { action: 'import' },
+                        })}
+                      </span>
+                      <Form.Item
+                        name="formatType"
+                        noStyle
+                        getValueFromEvent={event => Number(event.target.value)}
+                      >
+                        <select
+                          id="import-format"
+                          onChange={event => setFormatType(Number(event.target.value))}
+                        >
+                          {formatTypeOptions.map(item => (
+                            <option key={item.type} value={item.type}>
+                              {item.label}
+                            </option>
+                          ))}
+                        </select>
+                      </Form.Item>
+                    </label>
+                    <div className="admin-field">
+                      <span className="transfer-mode-label">
+                        {$fmt('importExport.importMode')}
+                        <Tooltip title={$fmt('workspace.importModeHint')}>
+                          <Button
+                            type="text"
+                            className="transfer-mode-help icon-btn"
+                            icon={<QuestionCircleOutlined />}
+                            aria-label={$fmt('importExport.importMode')}
+                          />
+                        </Tooltip>
+                      </span>
+                      <Form.Item name="importMode" noStyle>
+                        <ImportModeControl onChange={setImportMode} />
+                      </Form.Item>
+                    </div>
+                    <label className="admin-field">
+                      <span>{$fmt('importExport.importContent')}</span>
+                      <Form.Item name="importContent" noStyle>
+                        <textarea
+                          rows={2}
+                          placeholder={$fmt('workspace.importPlaceholder')}
+                        />
+                      </Form.Item>
+                    </label>
+                    <div className="transfer-buttons button-row">
+                      <Button
+                        className="button primary"
+                        type="primary"
+                        loading={importLoading}
+                        onClick={handleImport}
+                      >
+                        {$fmt('importExport.importFromText')}
+                      </Button>
+                      {uploadButton(
+                        handleSelectFile,
+                        importLoading,
+                        '.' + importFileExtname,
+                      )}
+                      {uploadButton(
+                        handleSelectHtmlFile,
+                        importLoading,
+                        '.html',
+                        $fmt('importExport.importFromHTML'),
+                      )}
+                    </div>
+                  </Form>
+                </div>
+              </section>
+              <section className="transfer-section admin-card export-section">
+                <header className="transfer-section-header admin-card-header">
+                  <div>
+                    <h2 className="module-title">
+                      {$fmt({
+                        id: 'importExport.moduleTitle',
+                        values: { action: 'export' },
+                      })}
+                    </h2>
+                    <p>{$fmt('workspace.exportDescription')}</p>
+                  </div>
+                </header>
+                <div className="transfer-body admin-body">
+                  <div className="transfer-target">
+                    <div className="export-stat">
+                      <strong>{counts.groups}</strong>
+                      <span>{$fmt('home.tabGroup')}</span>
+                    </div>
+                    <div className="export-stat">
+                      <strong>{counts.tabs}</strong>
+                      <span>{$fmt('home.tab')}</span>
+                    </div>
+                  </div>
+                  <p className="transfer-scope">{$fmt('workspace.transferScope')}</p>
+                  <Button type="link" onClick={() => downloadImportBackup()}>
+                    {$fmt('workspace.downloadImportBackup')}
+                  </Button>
+                  <div className="transfer-buttons button-row">
+                    <Button
+                      className="button secondary"
+                      loading={downloadLoading}
+                      onClick={handleDownload}
+                    >
+                      {$fmt('importExport.exportToFile')}
+                    </Button>
+                    <Button
+                      className="button secondary"
+                      loading={downloadLoading}
+                      onClick={saveAsHtml}
+                    >
+                      {$fmt('importExport.saveAsHtml')}
+                    </Button>
+                  </div>
+                </div>
+              </section>
+              <section className="admin-card wide-card">
+                <div className="admin-body transfer-file-actions">
+                  <div>
+                    <strong>
+                      {$fmt('importExport.settingsModuleTitle')} /{' '}
+                      {$fmt('importExport.syncConfigModuleTitle')}
+                    </strong>
+                  </div>
+                  <div className="button-row">
+                    <Button
+                      className="button secondary"
+                      onClick={() => changeSection('settings')}
+                    >
+                      {$fmt('settings.frozen.sidebarTitle')}
+                    </Button>
+                    <Button
+                      className="button secondary"
+                      onClick={() => changeSection('syncConfig')}
+                    >
+                      {$fmt('settings.block.sync')}
+                    </Button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          ) : (
+            <section className="transfer-section transfer-config-section admin-card">
+              <header className="transfer-section-header transfer-config-header admin-card-header">
+                <div>
+                  <h2 className="module-title">
+                    {$fmt(
+                      section === 'settings'
+                        ? 'importExport.settingsModuleTitle'
+                        : 'importExport.syncConfigModuleTitle',
+                    )}
+                  </h2>
+                  <p>
+                    {$fmt(
+                      section === 'settings'
+                        ? 'workspace.preferenceTransferDescription'
+                        : 'workspace.syncConfigTransferDescription',
+                    )}
+                  </p>
+                </div>
+                <span className="transfer-json-badge">JSON</span>
+              </header>
+              <div className="transfer-body admin-body">
+                <div className="transfer-config-overview">
+                  <div className="transfer-config-copy">
+                    <strong>
+                      {$fmt(
+                        section === 'settings'
+                          ? 'workspace.currentPreferences'
+                          : 'workspace.currentSyncConfiguration',
+                      )}
+                    </strong>
+                    <p>
+                      {section === 'settings'
+                        ? $fmt({
+                            id: 'workspace.preferenceTransferScope',
+                            values: { count: settingsSections.length },
+                          })
+                        : $fmt('workspace.syncConfigTransferScope')}
+                    </p>
+                  </div>
+                  <div className="transfer-config-actions">
+                    <Button
+                      onClick={() =>
+                        downloadImportBackup(
+                          section === 'settings'
+                            ? 'local:settingsImportBackup'
+                            : 'local:syncConfigImportBackup',
+                        )
+                      }
+                    >
+                      {$fmt('workspace.downloadImportBackup')}
+                    </Button>
+                    <Button
+                      loading={
+                        section === 'settings'
+                          ? settingsDownloadLoading
+                          : syncConfigDownloadLoading
+                      }
+                      onClick={
+                        section === 'settings'
+                          ? handleSettingsDownload
+                          : handleSyncConfigDownload
+                      }
+                    >
+                      {$fmt('importExport.exportToFile')}
+                    </Button>
+                  </div>
+                </div>
+                <hr className="transfer-config-divider" />
+                <label
+                  className="transfer-config-file"
+                  htmlFor={`transfer-${section}-file`}
+                >
+                  <span>{$fmt('workspace.localFileImport')}</span>
+                  <input
+                    key={section}
+                    id={`transfer-${section}-file`}
+                    type="file"
+                    accept=".json,application/json"
+                    disabled={
+                      section === 'settings'
+                        ? settingsImportLoading
+                        : syncConfigImportLoading
+                    }
+                    onClick={event => {
+                      event.currentTarget.value = '';
+                    }}
+                    onChange={event => {
+                      const file = event.currentTarget.files?.[0];
+                      if (file) {
+                        if (section === 'settings') handleSelectSettingsFile(file);
+                        else handleSelectSyncConfigFile(file);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+            </section>
+          )}
+        </StyledImportExport>
+      </div>
+      <Button
+        className="collection-sidebar-toggle mobile-groups icon-btn"
+        type="text"
+        icon={<MenuOutlined />}
+        aria-label={$fmt('common.sidebar')}
+        aria-expanded={!sidebarCollapsed}
+        onClick={() => setSidebarCollapsed(value => !value)}
+      />
+    </StyledCollectionLayout>
   );
 }

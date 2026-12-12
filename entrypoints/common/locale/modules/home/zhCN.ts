@@ -7,7 +7,7 @@ const zhCN = {
   'home.treeNodeBatch.open.current': '在当前窗口打开',
   'home.treeNodeBatch.open.newWindow': '在新窗口打开',
   'home.treeNodeBatch.open.incognito': '在新无痕窗口打开',
-  'home.treeNodeBatch.incognitoPermission': '请先在扩展管理中允许 NiceTab 在无痕窗口运行',
+  'home.treeNodeBatch.incognitoPermission': '请先在扩展管理中允许 woootab 在无痕窗口运行',
   'home.treeNodeBatch.failed': '操作未完成，未处理的条目已保留，请重试',
   'home.treeNodeBatch.opening': '正在打开标签页…',
   'home.treeNodeBatch.helperNoTask': '没有待处理的打开任务，可以直接关闭此页面。',
@@ -112,7 +112,7 @@ const zhCN = {
     <li>点击打开标签组时，会在浏览器中依次打开该标签组中的标签页，如果设置了“打开标签页时自动从列表中删除”，则该标签组中的标签页会被删除。</li>
     <li>
       <strong>单击标签页</strong>：会打开新标签页并激活该标签页。<br>
-      <strong>Alt键 + 单击标签页</strong>：则会静默打开新标签页，停留在NiceTab后台页面。<br>
+      <strong>Alt键 + 单击标签页</strong>：则会静默打开新标签页，停留在woootab后台页面。<br>
       您可以修改偏好设置来调整点击行为。
     </li>
     <li>“升序”和“降序”功能只对当前分类中的非星标的标签组进行排序。</li>

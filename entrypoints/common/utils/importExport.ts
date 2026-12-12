@@ -600,7 +600,7 @@ export function niceTab2html(tagList: Partial<TagItem>[]): string {
   html.push('<DL><p>');
   html.push(
     indent(1) +
-      `<DT><H3 ADD_DATE="${dayjs().unix()}" PERSONAL_TOOLBAR_FOLDER="true">NiceTab</H3>`,
+      `<DT><H3 ADD_DATE="${dayjs().unix()}" PERSONAL_TOOLBAR_FOLDER="true">woootab</H3>`,
   );
   html.push(indent(1) + '<DL><p>');
 

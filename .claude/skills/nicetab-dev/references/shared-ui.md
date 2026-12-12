@@ -11,6 +11,7 @@
 | 全局搜索、选择发送目标 | [GlobalSearchPanel](../../../../entrypoints/common/components/BaseGlobalSearch.tsx)、[SendTargetActionHolder](../../../../entrypoints/options/home/SendTargetActionHolder.tsx) | 两者都有管理页、新标签页和内容脚本调用方。改弹窗时同时检查扩展页面和网页内的挂载位置。 |
 | 就地编辑名称 | [EditInput](../../../../entrypoints/options/components/EditInput.tsx) | 首页标签组、快照和新标签页共用编辑控件，各自处理保存。 |
 | 列表拖拽排序 | [DndComponent](../../../../entrypoints/common/components/DndComponent.tsx) | 首页标签列表和[设置中的右键菜单排序](../../../../entrypoints/options/settings/components/ContextMenuConfig.tsx)共用拖拽组件，分别处理落点和数据更新。 |
+| 卡片占位拖拽 | [CardDropGrid](../../../../entrypoints/options/components/CardDropGrid.tsx) | 首页列表和原生书签卡片共用整卡占位、淡化预览和让位动画；拖拽源沿用 `DndComponent` 的 `cardPreview`，各页面仍负责权限校验和原有数据写入。 |
 | 管理页侧栏 | [SidebarLayout](../../../../entrypoints/options/components/SidebarLayout.tsx) | 首页、设置、同步和快照通过各自的样式文件复用侧栏布局与折叠控制。 |
 
 ## 查找已有实现

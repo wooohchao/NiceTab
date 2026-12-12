@@ -1,38 +1,58 @@
 import styled from 'styled-components';
 import { Form, Button, Select, Input } from 'antd';
 import type { FormItemProps, FormInstance } from 'antd';
-import { PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { ENUM_SETTINGS_PROPS, ENUM_COLORS } from '~/entrypoints/common/constants';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import type { SettingsProps } from '~/entrypoints/types';
-import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
+import WorkbenchIcon from '../components/WorkbenchIcon';
 
 const { PAGE_TITLE_CONFIG } = ENUM_SETTINGS_PROPS;
 
 const StyledConfigItem = styled.div`
-  display: flex;
-
-  .config-item-form-box {
-    flex: 1;
-    display: flex;
-    align-items: center;
+  @layer woootab-legacy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    align-items: end;
     gap: 12px;
-    .config-item-select {
-      flex: 0 0 130px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--workspace-line, #e5e2eb);
+    border-radius: 8px;
+    background: var(--workspace-canvas, #faf9fc);
+    .config-item-form-box {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 12px;
+      min-width: 0;
     }
-    .config-item-url {
-      flex: 2;
+    .config-item-form-box .nicetab-form-item {
+      margin: 0;
+      min-width: 0;
     }
-    .config-item-title {
-      flex: 1;
+    .config-item-form-box .nicetab-select {
+      width: 100%;
     }
-  }
-  .config-item-action-box {
-    flex: 0 0 auto;
-    display: flex;
-    justify-content: center;
-    margin-left: 12px;
-    margin-top: 6px;
+    .config-item-action-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+    }
+    @media (max-width: 1000px) {
+      .config-item-form-box {
+        grid-template-columns: 140px minmax(0, 1fr);
+      }
+      .config-item-title {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 760px) {
+      .config-item-form-box {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   }
 `;
 
@@ -76,14 +96,19 @@ export default function FormModulePageTitleConfig(
       <Form.List name={PAGE_TITLE_CONFIG}>
         {(fields, { add, remove }, { errors }) => (
           <>
+            {!fields.length && (
+              <p className="title-rules-empty">
+                {$fmt('settings.frozen.noTitleRules' as never)}
+              </p>
+            )}
             {fields.map(field => (
-              <StyledConfigItem key={field.key}>
+              <StyledConfigItem className="settings-title-rule" key={field.key}>
                 <div className="config-item-form-box">
                   <Form.Item
                     className="config-item-select"
                     name={[field.name, 'mode']}
+                    label={$fmt('common.matchMode')}
                     initialValue="equal"
-                    layout="horizontal"
                   >
                     <Select options={options} placeholder={$fmt('common.matchMode')} />
                   </Form.Item>
@@ -102,7 +127,6 @@ export default function FormModulePageTitleConfig(
                         }),
                       },
                     ]}
-                    layout="horizontal"
                   >
                     <Input placeholder={$fmt('common.url')} />
                   </Form.Item>
@@ -121,30 +145,34 @@ export default function FormModulePageTitleConfig(
                         }),
                       },
                     ]}
-                    layout="horizontal"
                   >
                     <Input placeholder={$fmt('common.title')} />
                   </Form.Item>
                 </div>
 
                 <div className="config-item-action-box">
-                  <StyledActionIconBtn
+                  <Button
+                    type="text"
+                    danger
                     className="dynamic-delete-button"
-                    title={$fmt('common.delete')}
-                    $size={18}
-                    $hoverColor={ENUM_COLORS.red}
+                    aria-label={$fmt('common.delete')}
                     onClick={() => {
                       remove(field.name);
                     }}
                   >
-                    <MinusCircleOutlined />
-                  </StyledActionIconBtn>
+                    <WorkbenchIcon name="trash" />
+                  </Button>
                 </div>
               </StyledConfigItem>
             ))}
             <Form.Item>
-              <Button type="dashed" icon={<PlusOutlined />} onClick={() => add()}>
-                {$fmt('sync.addConfig')}
+              <Button
+                className="title-rule-add"
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={() => add()}
+              >
+                {$fmt('settings.frozen.addTitleRule' as never)}
               </Button>
               <Form.ErrorList errors={errors} />
             </Form.Item>

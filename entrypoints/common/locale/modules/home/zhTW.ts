@@ -10,7 +10,7 @@ const zhTW: Record<LocaleKey, string> = {
   'home.treeNodeBatch.open.current': '在目前視窗開啟',
   'home.treeNodeBatch.open.newWindow': '在新視窗開啟',
   'home.treeNodeBatch.open.incognito': '在新無痕視窗開啟',
-  'home.treeNodeBatch.incognitoPermission': '請先在擴充功能管理中允許 NiceTab 在無痕視窗執行',
+  'home.treeNodeBatch.incognitoPermission': '請先在擴充功能管理中允許 woootab 在無痕視窗執行',
   'home.treeNodeBatch.failed': '操作未完成，未處理的項目已保留，請重試',
   'home.treeNodeBatch.opening': '正在開啟分頁…',
   'home.treeNodeBatch.helperNoTask': '沒有待處理的開啟任務，可以直接關閉此頁面。',
@@ -112,7 +112,7 @@ const zhTW: Record<LocaleKey, string> = {
     <li>點擊開啟分頁群組時，會在瀏覽器中依次開啟該分頁群組中的分頁，如果設定了「開啟分頁時自動從列表中刪除」，則該分頁群組中的分頁會被刪除。</li>
     <li>
       <strong>單擊分頁</strong>：會開啟新分頁並切換至該分頁。<br>
-      <strong>Alt鍵 + 單擊分頁</strong>：則會在背景開啟新分頁，停留在 NiceTab 管理頁面。<br>
+      <strong>Alt鍵 + 單擊分頁</strong>：則會在背景開啟新分頁，停留在 woootab 管理頁面。<br>
       您可以修改偏好設定來調整點擊行為。
     </li>
     <li>“遞增”和“遞減”功能只對目前分類中的非加星號的分頁群組進行排序。</li>
