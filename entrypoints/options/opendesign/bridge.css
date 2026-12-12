@@ -482,9 +482,44 @@ body.workbench-shell .opendesign-app #bookmark-workspace .group-heading .icon { 
 }
 
 
+/* 网格只显示一行标题。保留 32px 图标列，让标题与分组名称对齐。 */
+@container (min-width: 601px) {
+  .home-page :is(#groups, .bookmark-content):not(.list-view) :is(.card-grid, .bookmark-link-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  }
+}
+.home-page :is(#groups, .bookmark-content):not(.list-view) :is(.tab-card, .bookmark-card) {
+  min-height: 48px;
+  padding-block: 7px;
+  padding-right: 44px;
+}
+.home-page :is(#groups, .bookmark-content):not(.list-view) .card-main .favicon-box {
+  display: grid;
+  place-items: center;
+}
+.home-page :is(#groups, .bookmark-content):not(.list-view) .favicon-box :is(.img-favicon, .favicon-placeholder) {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+}
+.home-page :is(#groups, .bookmark-content):not(.list-view) .site-name {
+  font-weight: 600;
+  line-height: 20px;
+}
+/* 原始长文本样式强制显示网址。无标题时仍保留网址。 */
+.home-page :is(#groups, .bookmark-content):not(.list-view) .site-name:not(:empty) + .site-domain {
+  display: none !important;
+}
+.home-page :is(#groups, .bookmark-content):not(.list-view) :is(.tab-card-actions, .bookmark-more) {
+  top: 50%;
+  translate: 0 -50%;
+}
+
 /* Card dragging reserves a full slot; surrounding cards move into their final positions. */
 .opendesign-app .card-drop-zone { min-width: 0; width: 100%; }
-.opendesign-app .card-drop-zone > :first-child { position: relative; min-height: 72px; }
+.opendesign-app .card-drop-zone > :first-child { position: relative; min-height: 48px; }
+.opendesign-app .list-view .card-drop-zone > :first-child { min-height: 72px; }
 .opendesign-app [data-card-drag-item] { min-width: 0; }
 .opendesign-app [data-card-drag-item][draggable="true"] { cursor: grab; }
 .opendesign-app .card-grid-dragging { align-content: start; }
