@@ -1,4 +1,4 @@
-import React, { useCallback, useState, memo, useRef, useContext } from 'react';
+import React, { useCallback, useState, memo, useRef } from 'react';
 import { theme, Checkbox, Popover, Modal, QRCode, Typography } from 'antd';
 import type { MenuProps, CheckboxProps } from 'antd';
 import { CloseOutlined, QrcodeOutlined, CopyOutlined } from '@ant-design/icons';
@@ -14,11 +14,7 @@ import { classNames, getOSInfo } from '~/entrypoints/common/utils';
 import { settingsUtils } from '~/entrypoints/common/storage';
 import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
 import { ENUM_COLORS, ENUM_SETTINGS_PROPS } from '~/entrypoints/common/constants';
-import {
-  eventEmitter,
-  GlobalContext,
-  useIntlUtls,
-} from '~/entrypoints/common/hooks/global';
+import { eventEmitter, useIntlUtls } from '~/entrypoints/common/hooks/global';
 import ActionDropdown from '~/entrypoints/common/components/ActionDropdown';
 import Favicon from '~/entrypoints/common/components/Favicon';
 
@@ -96,7 +92,6 @@ export default memo(function TabListItem({
   onQuickSelect,
 }: TabItemProps) {
   const { token } = theme.useToken();
-  const { themeTypeConfig } = useContext(GlobalContext);
   const { $fmt } = useIntlUtls();
   const [removeModal, removeContextHolder] = Modal.useModal();
   const [tooltipSwitch, setTooltipSwitch] = useState(false);
@@ -353,7 +348,7 @@ export default memo(function TabListItem({
         pageUrl={tab.url!}
         favIconUrl={tab.favIconUrl}
         size={card ? 32 : 24}
-        backdrop={false}
+        backdrop={card}
       ></Favicon>
       {/* tab title */}
       <StyledTabTitle className="tab-item-title site-copy">
@@ -391,36 +386,6 @@ export default memo(function TabListItem({
           (tag?.isLocked || group?.isLocked) && 'locked',
         )}
         ref={tabRef}
-        style={
-          card
-            ? ({
-                '--tile-fill': (themeTypeConfig.type === 'dark'
-                  ? [
-                      '#33313a',
-                      '#2d3546',
-                      '#2e3a33',
-                      '#40342e',
-                      '#402f39',
-                      '#393044',
-                      '#2b3a40',
-                    ]
-                  : [
-                      '#f4f3f6',
-                      '#eff3fb',
-                      '#f0f6f0',
-                      '#fbf3ed',
-                      '#fcf1f5',
-                      '#f4effb',
-                      '#eef6f8',
-                    ])[
-                  Array.from(url || '').reduce(
-                    (hash, letter) => (hash * 31 + letter.charCodeAt(0)) >>> 0,
-                    0,
-                  ) % 7
-                ],
-              } as React.CSSProperties)
-            : undefined
-        }
         onClick={
           card
             ? event => {

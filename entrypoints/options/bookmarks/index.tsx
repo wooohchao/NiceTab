@@ -327,26 +327,6 @@ export default function BookmarksPage() {
           if (node.url) openNodes([node]);
           else navigate(node.id);
         }}
-        style={
-          node.url
-            ? ({
-                '--tile-fill': [
-                  'var(--bm-tone-neutral)',
-                  'var(--bm-tone-blue)',
-                  'var(--bm-tone-green)',
-                  'var(--bm-tone-peach)',
-                  'var(--bm-tone-rose)',
-                  'var(--bm-tone-lilac)',
-                  'var(--bm-tone-cyan)',
-                ][
-                  Array.from(node.url).reduce(
-                    (hash, letter) => (hash * 31 + letter.charCodeAt(0)) >>> 0,
-                    0,
-                  ) % 7
-                ],
-              } as React.CSSProperties)
-            : undefined
-        }
       >
         <button
           type="button"
@@ -357,7 +337,7 @@ export default function BookmarksPage() {
           onClick={() => (node.url ? openNodes([node]) : navigate(node.id))}
         >
           {node.url ? (
-            <Favicon pageUrl={node.url} size={32} />
+            <Favicon pageUrl={node.url} size={32} backdrop />
           ) : (
             <span className="folder-tile-icon">
               <WorkbenchIcon

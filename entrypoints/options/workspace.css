@@ -26,3 +26,161 @@
   font-display: swap;
   src: url('/fonts/lexend/bold.woff2') format('woff2');
 }
+
+/* 仅调整列表与书签工作台的颜色和反馈，沿用原有尺寸与对齐。 */
+body:not([data-theme='dark']) .opendesign-app.home-page {
+  --shell-sidebar-bg: #f8f9fb;
+  --shell-line: #e9edf1;
+  --shell-work-bg: #fff;
+  --secondary-soft: var(--shell-sidebar-bg);
+  --secondary-line: var(--shell-line);
+  --control-border: #e2e7ed;
+  --secondary-control-line: var(--control-border);
+  --muted: #53636f;
+  --subtle: #697987;
+  --surface: #f2f5f8;
+}
+
+.opendesign-app.home-page {
+  color: var(--text);
+  --card-ground: #f8fafb;
+  --card-ink: #283740;
+  --card-caption: #586976;
+  --card-tint: 0.11;
+  --card-shadow: 0 3px 12px #24364d12, 0 1px 3px #24364d08;
+}
+
+body[data-theme='dark'] .opendesign-app.home-page {
+  --card-ground: #2b2c33;
+  --card-ink: #f1f2f6;
+  --card-caption: #bdc2cf;
+  --card-tint: 0.16;
+  --card-shadow: 0 4px 14px #0003;
+}
+
+/* 保留分组和计数的边框占位，鼠标或键盘进入时再强调当前组。 */
+.opendesign-app.home-page :is(#workspace #groups, #bookmark-workspace) .group-heading {
+  border-color: transparent;
+  background: transparent;
+  transition: background-color 140ms ease-out;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-count {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.opendesign-app.home-page
+  :is(#workspace #groups, #bookmark-workspace)
+  .group-heading:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.home-page
+  :is(#workspace, #bookmark-workspace)
+  .group-identity
+  .icon-btn:not(:disabled, .is-on):hover {
+  color: var(--purple-dark);
+  background: var(--purple-soft);
+}
+
+/* 用已加载的站点图标铺底，裁剪仅作用于底图，保留焦点环和拖放预览。 */
+.home-page
+  :is(#workspace .tab-card, #bookmark-workspace .bookmark-card):not(
+    .selected,
+    .card-drop-preview
+  ) {
+  isolation: isolate;
+  background: var(--card-ground);
+  color: var(--card-ink);
+  border-color: color-mix(in srgb, var(--text) 6%, transparent);
+  border-radius: 11px;
+  box-shadow: none;
+  transition:
+    border-color 140ms ease-out,
+    box-shadow 140ms ease-out,
+    background-color 140ms ease-out;
+}
+
+.home-page .favicon-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--card-tint);
+  filter: blur(24px) saturate(1.45);
+  clip-path: inset(0 round 10px);
+}
+
+.home-page :is(.list-view, .selected, .card-drop-preview) .favicon-backdrop {
+  display: none;
+}
+
+.home-page :is(.tab-card, .bookmark-card, .open-tab) .img-favicon {
+  border-radius: 22%;
+}
+
+.home-page #bookmark-workspace .bookmark-card .site-name {
+  color: inherit;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .site-domain {
+  color: var(--card-caption);
+}
+
+.home-page
+  :is(#workspace .tab-card, #bookmark-workspace .bookmark-card):not(
+    .selected,
+    .card-drop-preview
+  ):is(:hover, :focus-within, :has(.nicetab-dropdown-open)) {
+  background: var(--white);
+  border-color: var(--purple-line);
+  box-shadow: var(--card-shadow);
+}
+
+.home-page
+  :is(#workspace .tab-card, #bookmark-workspace .bookmark-card):not(
+    .selected,
+    .card-drop-preview
+  ):active {
+  background: var(--purple-soft);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+
+/* 键盘打开卡片时只画一圈外框，更多按钮仍单独标记焦点。 */
+.home-page
+  :is(.tab-card, .bookmark-card):has(.card-main:focus-visible, .site-name:focus-visible) {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+.home-page
+  :is(#workspace .tab-card, #bookmark-workspace .bookmark-card):has(:focus-visible)
+  :is(.card-main, .site-name):focus-visible {
+  outline: none;
+}
+
+.home-page #workspace .tab-card .tab-card-actions,
+.home-page #bookmark-workspace .bookmark-row > .bookmark-more {
+  transition: opacity 120ms ease-out;
+}
+
+.home-page
+  :is(#workspace .tab-card-actions .btn-more, #bookmark-workspace .bookmark-more):is(
+    :hover,
+    .nicetab-dropdown-open
+  ) {
+  box-shadow: inset 0 0 0 20px color-mix(in srgb, var(--purple) 10%, transparent);
+}
+
+body.workbench-shell
+  .home-page
+  :is(#workspace, #bookmark-workspace)
+  .search-field:focus-within {
+  border-color: var(--purple-line);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 10%, transparent);
+}

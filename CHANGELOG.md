@@ -8,6 +8,8 @@ For the most detailed and up-to-date release notes, see [GitHub Releases](https:
 
 ## Unreleased (local development build)
 
+- Saved tabs and bookmarks now use soft card tints from site icons, lighter group borders, and consistent hover, press, and keyboard focus feedback. Layout, button positions, and actions are unchanged.
+
 - Recent groups now open a compact, centered in-page scope picker with the source tab and eligible counts. It stays open when the pointer moves away. Press Esc to cancel.
 
 - Gist main data and recovery backups now use distinct woootab descriptions and separate tab, bookmark, and settings filenames, with `.backup` suffixes for recovery files. Legacy NiceTab Gists remain discoverable and readable; pushes rename files in place while preserving IDs and custom descriptions. Settings now distinguish Gist descriptions from filenames.

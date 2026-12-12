@@ -12,13 +12,6 @@ export const BookmarksLayout = styled.section`
     --bm-control-line: ${props => (props.theme.type === 'dark' ? '#63596e' : '#d8d3e0')};
     --bm-accent: ${props => (props.theme.type === 'dark' ? '#dfcaff' : '#542b9e')};
     --bm-selected: ${props => (props.theme.type === 'dark' ? '#3d304f' : '#eee8f8')};
-    --bm-tone-neutral: ${props => (props.theme.type === 'dark' ? '#332e3d' : '#f4f3f6')};
-    --bm-tone-blue: ${props => (props.theme.type === 'dark' ? '#293442' : '#eff3fb')};
-    --bm-tone-green: ${props => (props.theme.type === 'dark' ? '#2a3c35' : '#f0f6f0')};
-    --bm-tone-peach: ${props => (props.theme.type === 'dark' ? '#40352d' : '#fbf3ed')};
-    --bm-tone-rose: ${props => (props.theme.type === 'dark' ? '#412e3a' : '#fcf1f5')};
-    --bm-tone-lilac: ${props => (props.theme.type === 'dark' ? '#372e46' : '#f4effb')};
-    --bm-tone-cyan: ${props => (props.theme.type === 'dark' ? '#293b40' : '#eef6f8')};
     color: var(--bm-text);
     height: calc(100dvh - var(--topbar, 68px) - var(--footer-height, 36px));
     min-height: 0;
@@ -381,11 +374,7 @@ export const BookmarksLayout = styled.section`
       min-width: 0;
       min-height: 80px;
       padding: 16px 32px 16px 16px;
-      background: color-mix(
-        in srgb,
-        var(--tile-fill, var(--bm-soft)) 45%,
-        var(--bm-paper)
-      );
+      background: color-mix(in srgb, var(--bm-soft) 45%, var(--bm-paper));
       border: 1px solid var(--bm-line);
       border-radius: 8px;
     }
