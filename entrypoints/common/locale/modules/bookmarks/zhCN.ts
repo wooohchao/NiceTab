@@ -3,6 +3,8 @@ const zhCN = {
   'bookmarks.folderNamePlaceholder': '例如：设计灵感',
   'bookmarks.createFolder': '创建文件夹',
   'bookmarks.folderName': '文件夹名称',
+  'bookmarks.starFolder': '星标文件夹',
+  'bookmarks.unstarFolder': '取消星标',
   'bookmarks.lockFolder': '锁定文件夹',
   'bookmarks.unlockFolder': '解锁文件夹',
   'bookmarks.locked': '已锁定',

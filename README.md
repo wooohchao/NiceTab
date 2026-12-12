@@ -4,7 +4,7 @@ woootab is a local customization of NiceTab. Upstream attribution, license, stor
 
 The saved-tabs and bookmarks pages use the purple workspace design with independently scrolling navigation, collection, and live-tab panels. Saved tabs offer grid/list views, starred/locked filters, and collapsible groups. Use the filter button beside the navigation search to enter batch selection; existing batch move, merge, and delete actions remain available. Select live tabs and click Collect, then confirm a category/group in the existing target dialog; collection keeps tabs open and does not change browsing focus.
 
-In saved tabs and bookmarks, click the folder icon to show or hide actions below a group heading. Click the name to open the group or the arrow to collapse or expand its cards.
+In saved tabs and bookmarks, click the folder icon to show or hide actions below a group heading. Click the name to open the group or the arrow to collapse or expand its cards. Drag the folder icon up or down to reorder groups in a category or sibling folders in the browser’s bookmarks. Group dragging is disabled during search and alphabetical sorting. Nearby groups slide aside to preview the drop position. Sidebar icons show lock and star status. A small gold star on the lock indicates both. Hover over a row or focus it with the keyboard to reveal shortcuts that toggle these states without reordering groups. Bookmark folder stars are stored locally in the extension.
 
 The dashboard and toolbar popup directly reuse the approved OpenDesign styles, fonts, icons, and load order while React retains real business operations. Run `node scripts/verify-opendesign.mjs` to verify copied assets; implementation notes are in repository file `docs/opendesign-source.md`.
 

@@ -3,6 +3,8 @@ const ruRU = {
   'bookmarks.folderNamePlaceholder': 'Например: идеи для дизайна',
   'bookmarks.createFolder': 'Создать папку',
   'bookmarks.folderName': 'Название папки',
+  'bookmarks.starFolder': 'Добавить папку в избранное',
+  'bookmarks.unstarFolder': 'Убрать папку из избранного',
   'bookmarks.lockFolder': 'Заблокировать папку',
   'bookmarks.unlockFolder': 'Разблокировать папку',
   'bookmarks.locked': 'Заблокировано',

@@ -11,7 +11,7 @@ import {
 } from 'react-virtuoso';
 
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
-import { settingsUtils } from '~/entrypoints/common/storage';
+import { settingsUtils, tabListUtils } from '~/entrypoints/common/storage';
 
 import type { TreeDataNodeTag, TreeDataNodeTabGroup, MoveToCallbackProps } from './types';
 import { StyledGroupList } from './Home.styled';
@@ -25,10 +25,12 @@ const ListItem = memo(
     onAddTab,
     view,
     searching,
+    groupIndex,
   }: {
     tabGroup: TreeDataNodeTabGroup;
     view: 'grid' | 'list';
     searching: boolean;
+    groupIndex?: number;
     onAddTab: (node: TreeDataNodeTabGroup) => void;
   }) => {
     const { treeDataHook } = useContext(HomeContext);
@@ -86,6 +88,23 @@ const ListItem = memo(
     return (
       <TabGroup
         view={view}
+        reorder={
+          groupIndex === undefined || searching || tabGroup.parentData?.isLocked
+            ? undefined
+            : {
+                id: tabGroup.originData.groupId,
+                parentId: tabGroup.parentKey,
+                index: groupIndex,
+                onDrop: async (sourceId, after) => {
+                  await tabListUtils.onTabGroupsDrop({
+                    sourceGroupIds: [sourceId],
+                    targetTagId: tabGroup.parentKey,
+                    destination: { groupId: tabGroup.originData.groupId, after },
+                  });
+                  refreshTreeData();
+                },
+              }
+        }
         canDrag={!searching}
         canDrop={!searching}
         key={tabGroup.key}
@@ -332,9 +351,10 @@ export default function TabGroupList({
             overscan={12}
             increaseViewportBy={{ top: 1200, bottom: 1200 }}
             data={groups}
-            itemContent={(_, tabGroup) => (
+            itemContent={(index, tabGroup) => (
               <ListItem
                 tabGroup={tabGroup}
+                groupIndex={alphabetical ? undefined : index}
                 onAddTab={onAddTab}
                 view={view}
                 searching={!!query.trim()}
@@ -343,7 +363,7 @@ export default function TabGroupList({
           />
         ) : (
           (groups as TreeDataNodeTabGroup[])?.map(
-            (tabGroup: TreeDataNodeTabGroup) =>
+            (tabGroup: TreeDataNodeTabGroup, index) =>
               tabGroup?.originData && (
                 <div
                   ref={tabGroup.key === selectedTabGroupKey ? selectedTabGroupRef : null}
@@ -351,6 +371,7 @@ export default function TabGroupList({
                 >
                   <ListItem
                     tabGroup={tabGroup}
+                    groupIndex={alphabetical ? undefined : index}
                     onAddTab={onAddTab}
                     view={view}
                     searching={!!query.trim()}

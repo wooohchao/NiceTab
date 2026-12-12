@@ -117,7 +117,7 @@ it('文件夹只切换标题下的操作行，组名和卡片保留原操作', a
   const folder = screen.getByRole('button', { name: 'Actions: My group' });
   expect(container.querySelector('.group-header-actions')).toBeNull();
   expect(container.querySelector('.group-count')).toBeNull();
-  expect(container.querySelector('.group-star-mark')).not.toBeNull();
+  expect(container.querySelector('.group-star-mark')).toBeNull();
   expect(container.querySelector('.group-identity input')).toBeNull();
   expect(container.querySelector('.group-action-row')).toBeNull();
   fireEvent.click(folder);
@@ -132,6 +132,23 @@ it('文件夹只切换标题下的操作行，组名和卡片保留原操作', a
   expect(container.querySelector('.group-action-row')).toBeNull();
   expect(onRestore).not.toHaveBeenCalled();
   expect(openSaved).not.toHaveBeenCalled();
+});
+
+it('只有文件夹可拖动，单击仍展开操作，标题不再显示状态标识', () => {
+  const onDrop = vi.fn();
+  const { container, onRestore } = mount({
+    isLocked: true,
+    isStarred: true,
+    reorder: { id: 'group-1', parentId: 'tag', index: 0, onDrop },
+  });
+  const trigger = screen.getByRole('button', { name: 'Actions: My group' });
+  expect(trigger.getAttribute('draggable')).toBe('true');
+  expect(container.querySelectorAll('.group-heading [draggable="true"]')).toHaveLength(1);
+  expect(container.querySelector('.group-lock-mark, .group-star-mark')).toBeNull();
+  expect(onRestore).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  expect(onDrop).not.toHaveBeenCalled();
 });
 
 it('点击另一组文件夹时只显示新操作行，点击外部收起', () => {

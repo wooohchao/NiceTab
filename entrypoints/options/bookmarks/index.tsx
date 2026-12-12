@@ -36,11 +36,13 @@ import {
   canMoveBookmark,
   isBookmarkLocked,
   setBookmarkFolderLocked,
+  setBookmarkFolderStarred,
   createBookmark,
   descendantCount,
   moveBookmark,
   removeBookmark,
   reorderBookmark,
+  reorderBookmarkFolder,
   searchBookmarks,
   updateBookmark,
   validBookmarkUrl,
@@ -49,6 +51,7 @@ import {
 import useBookmarks from './useBookmarks';
 import { BookmarksLayout } from './Bookmarks.styled';
 import ViewSwitcher from '../components/ViewSwitcher';
+import SidebarToggle, { SidebarStatus } from '../components/SidebarToggle';
 import GroupHeading from '../components/GroupHeading';
 import WorkbenchIcon from '../components/WorkbenchIcon';
 import CardDropGrid from '../components/CardDropGrid';
@@ -191,6 +194,43 @@ export default function BookmarksPage() {
       ? `${title} · ${$fmt(node.syncing ? 'bookmarks.account' : 'bookmarks.local')}`
       : title;
   };
+  const folderControls = (node: BookmarkNode) => {
+    if (!model) return {};
+    const inherited = bookmarkPath(model, node.id)
+      .slice(0, -1)
+      .some(parent => model.ownLocks.has(parent.id));
+    const locked = inherited || model.ownLocks.has(node.id);
+    const starred = model.starred.has(node.id);
+    return {
+      status: (
+        <SidebarStatus
+          icon={node.folderType === 'bookmarks-bar' ? 'inbox' : 'folder'}
+          locked={locked}
+          starred={starred}
+        />
+      ),
+      shortcuts: (
+        <span className="group-shortcuts">
+          <SidebarToggle
+            kind="lock"
+            name={folderLabel(node)}
+            active={locked}
+            label={$fmt(locked ? 'bookmarks.unlockFolder' : 'bookmarks.lockFolder')}
+            disabled={busy || inherited || model.readOnly.has(node.id)}
+            onToggle={() => act(() => setBookmarkFolderLocked(node.id, !locked))}
+          />
+          <SidebarToggle
+            kind="star"
+            name={folderLabel(node)}
+            active={starred}
+            label={$fmt(starred ? 'bookmarks.unstarFolder' : 'bookmarks.starFolder')}
+            disabled={busy}
+            onToggle={() => act(() => setBookmarkFolderStarred(node.id, !starred))}
+          />
+        </span>
+      ),
+    };
+  };
   const treeData = (nodes: BookmarkNode[]): FolderTreeItem[] =>
     nodes
       .filter(node => !node.url)
@@ -210,12 +250,15 @@ export default function BookmarksPage() {
                 bookmarkPath(model, item.id).some(parent => parent.id === node.id),
             ).length
           : 0;
+        const { status, shortcuts } = folderControls(node);
         return {
           key: node.id,
           title: (
             <span className="folder-tree-title">
+              {status}
               <span title={label}>{label}</span>
               <small>{count || '—'}</small>
+              {shortcuts}
             </span>
           ),
           children,
@@ -455,34 +498,40 @@ export default function BookmarksPage() {
           <div className="bookmarks-tree-scroll sidebar-scroll bookmark-tree">
             {authorized &&
               model &&
-              model.roots.map(root => (
-                <section
-                  className="bookmark-root-section"
-                  key={root.id}
-                  aria-label={folderLabel(root)}
-                >
-                  <button
-                    type="button"
-                    className="tree-section-label bookmark-root-link"
-                    aria-current={current?.id === root.id ? 'page' : undefined}
-                    onClick={() => navigate(root.id)}
+              model.roots.map(root => {
+                const { status, shortcuts } = folderControls(root);
+                return (
+                  <section
+                    className="bookmark-root-section"
+                    key={root.id}
+                    aria-label={folderLabel(root)}
                   >
-                    <span>
-                      {model.roots.length > 1
-                        ? folderLabel(root)
-                        : root.title || $fmt('bookmarks.title')}
-                    </span>
-                    <WorkbenchIcon name="inbox" />
-                  </button>
-                  <Tree
-                    showIcon={false}
-                    switcherIcon={<WorkbenchIcon name="chevron" />}
-                    treeData={treeData(root.children || [])}
-                    selectedKeys={current ? [current.id] : []}
-                    onSelect={keys => keys[0] && navigate(String(keys[0]))}
-                  />
-                </section>
-              ))}
+                    <div className="bookmark-root-row">
+                      <button
+                        type="button"
+                        className="tree-section-label bookmark-root-link"
+                        aria-current={current?.id === root.id ? 'page' : undefined}
+                        onClick={() => navigate(root.id)}
+                      >
+                        {status}
+                        <span>
+                          {model.roots.length > 1
+                            ? folderLabel(root)
+                            : root.title || $fmt('bookmarks.title')}
+                        </span>
+                      </button>
+                      {shortcuts}
+                    </div>
+                    <Tree
+                      showIcon={false}
+                      switcherIcon={<WorkbenchIcon name="chevron" />}
+                      treeData={treeData(root.children || [])}
+                      selectedKeys={current ? [current.id] : []}
+                      onSelect={keys => keys[0] && navigate(String(keys[0]))}
+                    />
+                  </section>
+                );
+              })}
           </div>
           <div className="bookmarks-sidebar-footer">
             <span>woootab · {version}</span>
@@ -621,13 +670,38 @@ export default function BookmarksPage() {
                         </section>
                       )}
                       {bookmarkGroups.map(
-                        group =>
+                        (group, index) =>
                           group.folder && (
                             <section className="bookmark-section" key={group.folder.id}>
                               <GroupHeading
                                 className="bookmark-group-heading"
                                 name={folderLabel(group.folder)}
-                                locked={isBookmarkLocked(model, group.folder.id)}
+                                reorder={
+                                  !busy &&
+                                  !searching &&
+                                  !alphabetical &&
+                                  group.folder.parentId &&
+                                  !group.folder.folderType
+                                    ? {
+                                        id: group.folder.id,
+                                        parentId: group.folder.parentId,
+                                        index,
+                                        canDrag: canMoveBookmark(
+                                          model,
+                                          group.folder,
+                                          group.folder.parentId,
+                                        ),
+                                        onDrop: (sourceId, after) =>
+                                          act(() =>
+                                            reorderBookmarkFolder(
+                                              sourceId,
+                                              group.folder!.id,
+                                              after,
+                                            ),
+                                          ),
+                                      }
+                                    : undefined
+                                }
                                 collapsed={collapsedFolders.has(group.folder.id)}
                                 onToggle={() =>
                                   setCollapsedFolders(previous => {

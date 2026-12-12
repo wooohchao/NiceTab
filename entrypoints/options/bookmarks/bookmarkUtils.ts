@@ -2,6 +2,8 @@ import type { Bookmarks, Events } from 'webextension-polyfill';
 import { BOOKMARK_LOCKS_KEY } from '~/entrypoints/common/storage/bookmarkLocks';
 export { BOOKMARK_LOCKS_KEY } from '~/entrypoints/common/storage/bookmarkLocks';
 
+export const BOOKMARK_STARS_KEY = 'bookmarkFolderStars';
+
 // Chrome 134+ fields are not yet present in the installed polyfill types.
 export type BookmarkNode = Omit<Bookmarks.BookmarkTreeNode, 'children'> & {
   children?: BookmarkNode[];
@@ -14,11 +16,13 @@ export interface BookmarkModel {
   nodes: Map<string, BookmarkNode>;
   readOnly: Set<string>;
   ownLocks: Set<string>;
+  starred: Set<string>;
 }
 
 export function buildBookmarkModel(
   tree: BookmarkNode[],
   lockIds: string[] = [],
+  starIds: string[] = [],
 ): BookmarkModel {
   const roots: BookmarkNode[] = [];
   const findRoots = (nodes: BookmarkNode[]) => {
@@ -33,6 +37,7 @@ export function buildBookmarkModel(
     nodes: new Map(),
     readOnly: new Set(),
     ownLocks: new Set(lockIds),
+    starred: new Set(starIds),
   };
   const visit = (node: BookmarkNode, managed: boolean) => {
     const protectedByPolicy = managed || !!node.unmodifiable;
@@ -47,12 +52,14 @@ export function buildBookmarkModel(
 export async function getBookmarkModel() {
   const [tree, saved] = await Promise.all([
     browser.bookmarks.getTree(),
-    browser.storage.local.get(BOOKMARK_LOCKS_KEY),
+    browser.storage.local.get([BOOKMARK_LOCKS_KEY, BOOKMARK_STARS_KEY]),
   ]);
-  const ids = saved[BOOKMARK_LOCKS_KEY];
+  const folderIds = (ids: unknown) =>
+    Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
   return buildBookmarkModel(
     tree,
-    Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [],
+    folderIds(saved[BOOKMARK_LOCKS_KEY]),
+    folderIds(saved[BOOKMARK_STARS_KEY]),
   );
 }
 
@@ -92,6 +99,15 @@ export async function setBookmarkFolderLocked(id: string, locked: boolean) {
   if (locked) model.ownLocks.add(id);
   else model.ownLocks.delete(id);
   await browser.storage.local.set({ [BOOKMARK_LOCKS_KEY]: [...model.ownLocks] });
+}
+
+// 星标仅保存在本地扩展中，不修改原生书签，也不受文件夹锁定影响。
+export async function setBookmarkFolderStarred(id: string, starred: boolean) {
+  const model = await getBookmarkModel();
+  if (requireNode(model, id).url) throw new Error('bookmarks.unavailable');
+  if (starred) model.starred.add(id);
+  else model.starred.delete(id);
+  await browser.storage.local.set({ [BOOKMARK_STARS_KEY]: [...model.starred] });
 }
 
 export function canEditBookmark(model: BookmarkModel, node: BookmarkNode) {
@@ -193,6 +209,30 @@ export async function moveBookmark(id: string, parentId: string, index?: number)
   });
 }
 
+/** 按同级文件夹的最新位置排序，保留夹在文件夹之间的原生书签。 */
+export async function reorderBookmarkFolder(
+  id: string,
+  targetId: string,
+  after: boolean,
+) {
+  const model = await getBookmarkModel();
+  const source = requireEditable(model, id);
+  const target = requireNode(model, targetId);
+  const parentId = source.parentId;
+  if (
+    !parentId ||
+    parentId !== target.parentId ||
+    source.url ||
+    target.url ||
+    id === targetId ||
+    !canMoveBookmark(model, source, parentId)
+  )
+    throw new Error('bookmarks.invalidMove');
+  const siblings = requireNode(model, parentId).children!;
+  const index = siblings.indexOf(target) + Number(after);
+  return browser.bookmarks.move(id, { parentId, index });
+}
+
 export async function reorderBookmark(id: string, direction: -1 | 1) {
   const model = await getBookmarkModel();
   const node = requireEditable(model, id);
@@ -238,13 +278,17 @@ export function subscribeBookmarks(onChange: () => void) {
       }
     ).onChildrenReordered,
   ];
-  const locksChanged = (changes: Record<string, unknown>, area: string) => {
-    if (area === 'local' && BOOKMARK_LOCKS_KEY in changes) onChange();
+  const folderStateChanged = (changes: Record<string, unknown>, area: string) => {
+    if (
+      area === 'local' &&
+      (BOOKMARK_LOCKS_KEY in changes || BOOKMARK_STARS_KEY in changes)
+    )
+      onChange();
   };
   events.forEach(event => event.addListener(onChange));
-  browser.storage.onChanged.addListener(locksChanged);
+  browser.storage.onChanged.addListener(folderStateChanged);
   return () => {
     events.forEach(event => event.removeListener(onChange));
-    browser.storage.onChanged.removeListener(locksChanged);
+    browser.storage.onChanged.removeListener(folderStateChanged);
   };
 }

@@ -56,8 +56,8 @@ const enUS: Record<LocaleKey, string> = {
   'home.tabGroup.restore': 'Restore',
   'home.tabGroup.lock': 'Lock',
   'home.tabGroup.unlock': 'Unlock',
-  'home.tabGroup.star': 'Top',
-  'home.tabGroup.unstar': 'Untop',
+  'home.tabGroup.star': 'Star group',
+  'home.tabGroup.unstar': 'Unstar group',
   'home.tabGroup.recover': 'Recover',
   'home.tabGroup.open': 'Open Group',
   'home.tabGroup.addGroupBefore': 'Create Group Before',
@@ -122,7 +122,7 @@ const enUS: Record<LocaleKey, string> = {
     <li>The collapsible panel on the right side of the page displays the tabs and tab groups currently opened in the browser window. Tabs in this panel support quick multi-selection and batch drag-and-drop to the middle list or to nodes in the left Directory Tree. You can also drag entire tab groups directly.</li>
     <li>For more detailed information and usage tips, please refer to the "User Guide".</li>
     <li>When a tab group is locked, the group and its tabs cannot be removed or moved out. However, tabs from other tab groups can be moved into the locked group. To remove a tab group, you need to first unlock it.</li>
-    <li>When a tab group is starred, it will be placed at the top of the current category. Moving other tab groups to a position before the starred tab group will automatically star them as well. If a starred tab group is moved to a position after a non-starred tab group, the star status will be automatically released.</li>
+    <li>Locking or starring a group keeps it in place. Dragging groups within a category preserves their stars.</li>
     <li>The Staging Area is a special category, fixed at the top of the list. When sending tabs, they will be saved to the Staging Area.</li>
     <li>When opening a tab group, each of the tabs within the tab group will be opened in the browser. If the "Automatically remove tabs from list when opening tabs or tab group" setting is enabled, the tabs will be removed from the list after they are opened.</li>
     <li>

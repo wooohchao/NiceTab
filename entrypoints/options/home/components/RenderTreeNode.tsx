@@ -11,6 +11,9 @@ import {
 import { eventEmitter, useIntlUtls } from '~/entrypoints/common/hooks/global';
 import { ENUM_COLORS, UNNAMED_TAG, UNNAMED_GROUP } from '~/entrypoints/common/constants';
 import { StyledActionIconBtn } from '~/entrypoints/common/style/Common.styled';
+import SidebarToggle, {
+  SidebarStatus,
+} from '~/entrypoints/options/components/SidebarToggle';
 import WorkbenchIcon from '~/entrypoints/options/components/WorkbenchIcon';
 import EditInput from '~/entrypoints/options/components/EditInput';
 import DropComponent from '~/entrypoints/common/components/DropComponent';
@@ -227,10 +230,18 @@ function RenderTreeNode({ node, onAction, currentCategory }: RenderTreeNodeProps
           ref={nodeRef}
           className={`tree-node-item ${node.type === 'tag' ? `category ${isStaticTag ? 'category-inbox' : ''}` : 'group-link'}${currentCategory ? ' tree-current-category selected' : ''}`}
         >
-          <WorkbenchIcon
-            name={node.type === 'tag' ? (isStaticTag ? 'inbox' : 'folder') : 'grid'}
-            className="tree-node-kind"
-          />
+          {node.type === 'tag' ? (
+            <WorkbenchIcon
+              name={isStaticTag ? 'inbox' : 'folder'}
+              className="tree-node-kind"
+            />
+          ) : (
+            <SidebarStatus
+              icon="grid"
+              locked={!!isLocked}
+              starred={!!node.originData.isStarred}
+            />
+          )}
           {isStaticTag ? (
             <span className="tree-node-title static">
               {$fmt('home.stagingArea') || node.title}
@@ -256,6 +267,30 @@ function RenderTreeNode({ node, onAction, currentCategory }: RenderTreeNodeProps
               ? node.children?.length || 0
               : node.originData.tabList?.length || 0}
           </span>
+          {node.type === 'tabGroup' && (
+            <span className="group-shortcuts">
+              <SidebarToggle
+                kind="lock"
+                name={node.title || unnamedNodeName}
+                active={!!isLocked}
+                disabled={node.parentData?.isLocked}
+                label={$fmt(isLocked ? 'home.tabGroup.unlock' : 'home.tabGroup.lock')}
+                onToggle={() => onGroupAction('lock', groupId)}
+              />
+              <SidebarToggle
+                kind="star"
+                name={node.title || unnamedNodeName}
+                active={!!node.originData.isStarred}
+                disabled={node.parentData?.isLocked}
+                label={$fmt(
+                  node.originData.isStarred
+                    ? 'home.tabGroup.unstar'
+                    : 'home.tabGroup.star',
+                )}
+                onToggle={() => onGroupAction('star', groupId)}
+              />
+            </span>
+          )}
           <div className="tree-node-icon-group">
             <Dropdown
               {...dropdownProps}

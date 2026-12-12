@@ -311,7 +311,7 @@ export function useTreeData() {
     [],
   );
 
-  // 标签组星标状态切换（需要调整排序）
+  // 快捷操作保留当前选中项和滚动位置
   const handleTabGroupStarredChange = useCallback(
     async (tabGroup: TreeDataNodeTabGroup, isStarred: boolean) => {
       await tabListUtils.toggleTabGroupStarred(
@@ -319,11 +319,9 @@ export function useTreeData() {
         tabGroup.key,
         isStarred,
       );
-      refreshTreeData(treeData =>
-        handleSelect(treeData, [tabGroup.key], { node: tabGroup }),
-      );
+      refreshTreeData();
     },
-    [handleSelect],
+    [],
   );
   // 标签组去重
   const handleTabGroupDedup = useCallback(async (tabGroup: TreeDataNodeTabGroup) => {

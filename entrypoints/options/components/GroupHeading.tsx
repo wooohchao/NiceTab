@@ -6,15 +6,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { bindGroupDrag, type GroupReorder } from './groupDrag';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import WorkbenchIcon from './WorkbenchIcon';
 
 type GroupHeadingProps = {
+  reorder?: GroupReorder;
   className: string;
   name: string;
   collapsed: boolean;
-  locked?: boolean;
-  starred?: boolean;
   onToggle: () => void;
   onOpen?: () => void;
   children: ReactNode;
@@ -24,8 +24,7 @@ export default function GroupHeading({
   className,
   name,
   collapsed,
-  locked,
-  starred,
+  reorder,
   onToggle,
   onOpen,
   children,
@@ -37,6 +36,11 @@ export default function GroupHeading({
   const actions = useRef<HTMLDivElement>(null);
   const actionsId = useId();
   const label = `${$fmt('common.actions')}: ${name}`;
+
+  useEffect(() => {
+    const button = trigger.current;
+    if (button && reorder) return bindGroupDrag(button, reorder, name);
+  }, [reorder, name]);
 
   // 收起时立即停止交互，等实际过渡结束再卸载。减弱动态效果时直接卸载。
   useLayoutEffect(() => {
@@ -115,8 +119,6 @@ export default function GroupHeading({
           >
             <h2>{name}</h2>
           </button>
-          {locked && <WorkbenchIcon name="lock" className="group-lock-mark" />}
-          {starred && <WorkbenchIcon name="star" className="group-star-mark" />}
         </div>
       </div>
       {phase !== 'closed' && (

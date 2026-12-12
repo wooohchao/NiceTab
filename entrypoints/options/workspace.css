@@ -71,6 +71,25 @@ body[data-theme='dark'] .opendesign-app.home-page {
   --card-shadow: 0 4px 14px #0003;
 }
 
+/* 分类的展开箭头和悬停底色始终共用行中心。 */
+.home-page #workspace .sidebar .nicetab-tree-switcher {
+  color: var(--muted);
+}
+
+.home-page #workspace .sidebar .nicetab-tree-switcher::before {
+  inset: 0;
+  margin: auto;
+  transform: none;
+}
+
+.home-page #workspace .sidebar .nicetab-tree-switcher:hover {
+  color: var(--purple-dark);
+}
+
+.home-page #workspace .sidebar .nicetab-tree-switcher:hover::before {
+  background: var(--purple-soft);
+}
+
 /* 保留分组的边框占位，鼠标或键盘进入时再强调当前组。 */
 .opendesign-app.home-page :is(#workspace #groups, #bookmark-workspace) .group-heading {
   border-color: transparent;
@@ -118,10 +137,7 @@ body[data-theme='dark'] .opendesign-app.home-page {
   color: inherit;
 }
 
-.home-page
-  :is(#workspace, #bookmark-workspace)
-  .group-identity
-  :is(.group-collapse .icon, .group-star-mark, .group-lock-mark) {
+.home-page :is(#workspace, #bookmark-workspace) .group-identity .group-collapse .icon {
   --od-icon-size: 15px;
   color: inherit;
 }
@@ -133,13 +149,280 @@ body[data-theme='dark'] .opendesign-app.home-page {
   transform: none;
 }
 
-.home-page :is(#workspace, #bookmark-workspace) .group-identity .icon.group-lock-mark {
-  color: var(--purple);
+/* 数量和快捷操作共用行尾空间，切换时保留名称宽度。 */
+.home-page .sidebar :is(.group-link, .folder-tree-title) {
+  position: relative;
 }
 
-.home-page :is(#workspace, #bookmark-workspace) .group-identity .icon.group-star-mark {
-  color: #b38021;
-  fill: #edbe51;
+.home-page .sidebar :is(.group-link, .folder-tree-title) .group-shortcuts {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+#bookmark-workspace .bookmark-root-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-inline-end: 44px;
+}
+
+body.workbench-shell #bookmark-workspace .bookmarks-tree-scroll .nicetab-tree-switcher {
+  flex: 0 0 32px;
+  margin-inline-end: 12px;
+}
+
+body.workbench-shell
+  #bookmark-workspace
+  .bookmarks-tree-scroll
+  .nicetab-tree-node-content-wrapper {
+  padding-inline-end: 0;
+}
+
+body.workbench-shell #bookmark-workspace .folder-tree-title {
+  gap: 8px;
+}
+
+body.workbench-shell #bookmark-workspace .folder-tree-title > small {
+  flex: 0 0 40px;
+  text-align: center;
+}
+
+#bookmark-workspace
+  .nicetab-tree-treenode:is(:hover, :has(:focus-visible))
+  .folder-tree-title
+  > span[title] {
+  mask-image: linear-gradient(
+    to right,
+    black calc(100% - 32px),
+    transparent calc(100% - 16px)
+  );
+}
+
+body.workbench-shell #bookmark-workspace .folder-tree-title .group-shortcuts {
+  inset-inline-end: 0;
+}
+
+#bookmark-workspace .bookmark-root-row .bookmark-root-link {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  gap: 8px;
+}
+
+#bookmark-workspace .bookmark-root-link > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+body.workbench-shell :is(#workspace, #bookmark-workspace) .sidebar .sidebar-status {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.home-page .sidebar .nicetab-tree-treenode-selected {
+  --lock-ink: white;
+  --star-ink: #ffda79;
+  --star-fill: #ffda79;
+}
+
+body[data-theme='dark'] #workspace .sidebar .nicetab-tree-treenode-selected {
+  --lock-ink: var(--white);
+  --star-ink: #744c0a;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .sidebar-status .status-lock {
+  color: var(--lock-ink, var(--purple));
+  fill: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .sidebar-status .status-star {
+  color: var(--star-ink, #b38021);
+  fill: var(--star-fill, #edbe51);
+}
+
+body.workbench-shell
+  :is(#workspace, #bookmark-workspace)
+  .sidebar
+  .status-lock
+  + .status-star {
+  --od-icon-size: 12px;
+  --workspace-control-icon-size: 12px;
+  position: absolute;
+  bottom: -3px;
+  inset-inline-end: -4px;
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  paint-order: stroke;
+}
+
+.home-page .group-shortcuts {
+  display: flex;
+  align-items: center;
+}
+
+.home-page
+  .sidebar
+  :is(.bookmark-root-row, .nicetab-tree-treenode):not(:hover, :has(:focus-visible))
+  .group-shortcuts {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-page
+  .sidebar
+  .nicetab-tree-treenode:is(:hover, :has(:focus-visible))
+  :is(.group-link .count, .folder-tree-title small) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page
+    .sidebar
+    :is(.group-shortcuts, .group-link .count, .folder-tree-title small) {
+    transition: opacity 120ms ease-out;
+  }
+}
+
+.home-page .sidebar .sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in srgb, var(--muted) 57%, transparent);
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out;
+}
+
+body.workbench-shell
+  .home-page
+  :is(#workspace, #bookmark-workspace)
+  .sidebar
+  .sidebar-toggle
+  .icon {
+  --od-icon-size: 16px;
+  --workspace-control-icon-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+  fill: var(--toggle-fill, none);
+}
+
+.home-page .sidebar .sidebar-toggle:enabled:is(:hover, :focus-visible) {
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+}
+
+.home-page .sidebar .nicetab-tree-treenode-selected .sidebar-toggle {
+  color: color-mix(in srgb, var(--lock-ink) 65%, transparent);
+}
+
+.home-page
+  .sidebar
+  .nicetab-tree-treenode-selected
+  .sidebar-toggle:enabled:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--lock-ink) 14%, transparent);
+  color: var(--lock-ink);
+}
+
+.home-page .sidebar .sidebar-toggle.sidebar-lock[aria-pressed='true'] {
+  color: var(--lock-ink, var(--purple));
+  --toggle-fill: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.home-page .sidebar .sidebar-toggle.sidebar-star[aria-pressed='true'] {
+  color: var(--star-ink, #b38021);
+  --toggle-fill: var(--star-fill, #edbe51);
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-action-trigger[draggable='true'] {
+  cursor: grab;
+}
+
+.home-page :is(#workspace, #bookmark-workspace) .group-dragging .group-action-trigger {
+  cursor: grabbing;
+  color: var(--purple-dark);
+  background: var(--purple-soft);
+}
+
+body.workbench-shell .group-drag-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border: 1px solid var(--purple-line);
+  border-radius: 11px;
+  background: var(--white);
+  color: var(--purple-dark);
+  font:
+    500 14px/20px Lexend,
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 260px;
+}
+
+/* 拖过组间留白时保持落点，避免相邻组先回弹再让位。 */
+.home-page
+  :is(#groups, .bookmark-content):has(.group-dragging)
+  :is(.group-section, .bookmark-section) {
+  position: relative;
+}
+
+.home-page
+  :is(#groups, .bookmark-content):has(.group-dragging)
+  :is(.group-section, .bookmark-section)::before {
+  content: '';
+  position: absolute;
+  inset: -14px 0;
+}
+
+.home-page .group-dragging::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--purple) 48%, transparent);
+  background: color-mix(in srgb, var(--purple-soft) 40%, transparent);
+}
+
+.home-page .group-dragging > * {
+  opacity: 0.38;
+}
+
+.home-page .group-dragging > .group-sticky-header > * {
+  opacity: 0.55;
+}
+
+.home-page .group-shifting > *,
+.home-page .group-shifting > .group-sticky-header > *,
+.home-page .group-shifting.group-dragging::after {
+  translate: 0 var(--group-offset);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .group-shifting > *,
+  .home-page .group-shifting > .group-sticky-header > *,
+  .home-page .group-shifting.group-dragging::after {
+    transition: translate 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
 }
 
 /* 下方操作行与卡片同步展开，第一枚图标沿用标题文字的起点。 */

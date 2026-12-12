@@ -17,6 +17,7 @@ const {
   updateBookmark,
   createBookmark,
   setBookmarkFolderLocked,
+  setBookmarkFolderStarred,
   reload,
   model,
   bookmark,
@@ -38,6 +39,7 @@ const {
   return {
     updateBookmark: vi.fn().mockResolvedValue(undefined),
     createBookmark: vi.fn().mockResolvedValue(undefined),
+    setBookmarkFolderStarred: vi.fn().mockResolvedValue(undefined),
     setBookmarkFolderLocked: vi.fn().mockResolvedValue(undefined),
     reload: vi.fn().mockResolvedValue(undefined),
     bookmark,
@@ -50,6 +52,7 @@ const {
       ]),
       readOnly: new Set<string>(),
       ownLocks: new Set<string>(),
+      starred: new Set<string>(),
     },
   };
 });
@@ -72,6 +75,7 @@ vi.mock('../bookmarkUtils', async () => ({
   updateBookmark,
   createBookmark,
   setBookmarkFolderLocked,
+  setBookmarkFolderStarred,
 }));
 vi.mock('~/entrypoints/common/components/Favicon', () => ({ default: () => <span /> }));
 vi.mock('~/entrypoints/common/tabs', () => ({ openNewTab: vi.fn() }));
@@ -84,6 +88,7 @@ afterEach(() => {
   model.nodes.set('bar', model.roots[0]);
   model.nodes.set(bookmark.id, bookmark);
   model.ownLocks.clear();
+  model.starred.clear();
 });
 
 it.each(['', '  Existing title  '])(
@@ -168,6 +173,39 @@ it('当前目录后代按原生父ID分组，同名目录不会合并，标题�
   );
 });
 
+it('已锁定且已收藏的文件夹在名称左侧以星标角标显示两种状态', () => {
+  model.ownLocks.add('bar');
+  model.starred.add('bar');
+  render(
+    <IntlProvider locale="en-US" messages={messages}>
+      <BookmarksPage />
+    </IntlProvider>,
+  );
+  const icon = document.querySelector('.bookmark-root-link')?.firstElementChild;
+  expect(icon?.querySelector('.status-lock + .status-star')).toBeTruthy();
+});
+
+it('侧栏可直接给已锁定文件夹加星，不跳转到该文件夹', async () => {
+  const folder = { id: 'sub', parentId: 'bar', title: 'Sub', children: [] };
+  model.roots[0].children = [folder, bookmark];
+  model.nodes.set(folder.id, folder);
+  model.ownLocks.add(folder.id);
+  render(
+    <IntlProvider locale="en-US" messages={messages}>
+      <BookmarksPage />
+    </IntlProvider>,
+  );
+  const star = screen.getByRole('button', { name: 'Star folder: Sub' });
+  expect(star.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(star);
+  await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  expect(setBookmarkFolderStarred).toHaveBeenCalledWith('sub', true);
+  expect(setBookmarkFolderLocked).not.toHaveBeenCalled();
+  expect(document.querySelector('.bookmark-title-row h1')?.textContent).toContain(
+    'Bookmarks bar',
+  );
+});
+
 it('锁定空目录仍可进入并解自身锁，新增被禁用且不丢目录', async () => {
   const folder: BookmarkNode = {
     id: 'empty-folder',
@@ -188,7 +226,9 @@ it('锁定空目录仍可进入并解自身锁，新增被禁用且不丢目录'
   fireEvent.click(
     await screen.findByRole('button', { name: 'Actions: Empty locked folder' }),
   );
-  const unlock = await screen.findByRole('button', {
+  const unlock = await within(
+    document.querySelector<HTMLElement>('.bookmark-main')!,
+  ).findByRole('button', {
     name: 'Unlock folder: Empty locked folder',
   });
   expect(

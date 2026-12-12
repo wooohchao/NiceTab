@@ -1071,7 +1071,7 @@ describe('TabListUtils', () => {
   // toggleTabGroupStarred
   // ==========================================================================
   describe('toggleTabGroupStarred', () => {
-    it('星标标签组排到最前面', async () => {
+    it('添加星标保留原位', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A' }),
@@ -1081,11 +1081,11 @@ describe('TabListUtils', () => {
       ];
       setupTagList(list);
       await utils.toggleTabGroupStarred('0', 'g3', true);
-      expect(list[0].groupList[0].groupId).toBe('g3');
-      expect(list[0].groupList[0].isStarred).toBe(true);
+      expect(list[0].groupList.map(group => group.groupId)).toEqual(['g1', 'g2', 'g3']);
+      expect(list[0].groupList[2].isStarred).toBe(true);
     });
 
-    it('取消星标排到星标组之后', async () => {
+    it('取消星标保留原位', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A', isStarred: true }),
@@ -1096,11 +1096,9 @@ describe('TabListUtils', () => {
       setupTagList(list);
       await utils.toggleTabGroupStarred('0', 'g1', false);
       const groups = list[0].groupList;
-      expect(groups[0].groupName).toBe('B');
-      expect(groups[0].isStarred).toBe(true);
-      expect(groups[1].groupName).toBe('A');
-      expect(groups[1].isStarred).toBe(false);
-      expect(groups[2].groupName).toBe('C');
+      expect(groups.map(group => group.groupId)).toEqual(['g1', 'g2', 'g3']);
+      expect(groups[0].isStarred).toBe(false);
+      expect(groups[1].isStarred).toBe(true);
     });
 
     it('分类不存在时不报错', async () => {
@@ -1359,7 +1357,7 @@ describe('TabListUtils', () => {
       expect(list[0].groupList.map(g => g.groupName)).toEqual(['A', 'B']);
     });
 
-    it('上移跨越星标状态边界时继承星标', async () => {
+    it('同分类上移不添加星标', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A', isStarred: true }),
@@ -1370,10 +1368,10 @@ describe('TabListUtils', () => {
       setupTagList(list);
       await utils.tabGroupMove('up', '0', 'g2');
       expect(list[0].groupList[0].groupName).toBe('B');
-      expect(list[0].groupList[0].isStarred).toBe(true);
+      expect(list[0].groupList[0].isStarred).toBe(false);
     });
 
-    it('下移跨越星标状态边界时取消星标', async () => {
+    it('同分类下移不取消星标', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A', isStarred: true }),
@@ -1385,10 +1383,9 @@ describe('TabListUtils', () => {
       await utils.tabGroupMove('down', '0', 'g1');
       // 下移逻辑：splice(index+2, 0, group) 再 splice(index, 1)
       // 初始 [A*(0), B(1), C(2)]，A 下移后变为 [B(0), A(1), C(2)]
-      // A 跨越星标边界到非星标区域，变为非星标
       expect(list[0].groupList.map(g => g.groupName)).toEqual(['B', 'A', 'C']);
       expect(list[0].groupList[1].groupName).toBe('A');
-      expect(list[0].groupList[1].isStarred).toBe(false);
+      expect(list[0].groupList[1].isStarred).toBe(true);
     });
   });
 
@@ -3406,9 +3403,8 @@ describe('TabListUtils', () => {
         const [saved] = setTagListSpy.mock.calls[0];
         const groups = saved?.[0].groupList;
         expect(groups?.map(item => item.groupId)).toEqual(expected);
-        expect(groups?.find(item => item.groupId === 'a')?.isStarred).toBe(
-          expected[0] === 'a',
-        );
+        expect(groups?.find(item => item.groupId === 'a')?.isStarred).toBe(true);
+        expect(groups?.find(item => item.groupId === 'b')?.isStarred).toBe(false);
       },
     );
 
@@ -3463,7 +3459,7 @@ describe('TabListUtils', () => {
       expect(list[0].groupList.map(g => g.groupName)).toEqual(['B', 'A', 'C']);
     });
 
-    it('同分类内上移到星标组位置时继承星标状态', async () => {
+    it('同分类拖到星标组前方不添加星标', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A', isStarred: true }),
@@ -3474,10 +3470,10 @@ describe('TabListUtils', () => {
       setupTagList(list);
       await utils.onTabGroupDrop('0', '0', 2, 0);
       expect(list[0].groupList[0].groupName).toBe('C');
-      expect(list[0].groupList[0].isStarred).toBe(true);
+      expect(list[0].groupList[0].isStarred).toBeFalsy();
     });
 
-    it('同分类内下移越过星标边界时取消星标', async () => {
+    it('同分类拖到普通组下方不取消星标', async () => {
       const list = [
         stagingTag([
           makeGroup({ groupId: 'g1', groupName: 'A', isStarred: true }),
@@ -3488,7 +3484,7 @@ describe('TabListUtils', () => {
       setupTagList(list);
       await utils.onTabGroupDrop('0', '0', 0, 2);
       expect(list[0].groupList.map(g => g.groupName)).toEqual(['B', 'A', 'C']);
-      expect(list[0].groupList[1].isStarred).toBe(false);
+      expect(list[0].groupList[1].isStarred).toBe(true);
     });
 
     it('跨分类移动标签组', async () => {

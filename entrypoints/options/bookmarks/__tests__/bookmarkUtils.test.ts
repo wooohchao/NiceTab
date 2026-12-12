@@ -9,10 +9,13 @@ import {
   isBookmarkLocked,
   setBookmarkFolderLocked,
   BOOKMARK_LOCKS_KEY,
+  BOOKMARK_STARS_KEY,
+  setBookmarkFolderStarred,
   descendantCount,
   moveBookmark,
   removeBookmark,
   reorderBookmark,
+  reorderBookmarkFolder,
   searchBookmarks,
   subscribeBookmarks,
   updateBookmark,
@@ -238,6 +241,45 @@ describe('原生书签栏数据边界', () => {
     });
   });
 
+  it('文件夹排序按原生同级位置前插或后插，计入中间的普通书签', async () => {
+    const data = tree();
+    data[0].children![0].children!.unshift({
+      id: 'first',
+      title: 'First',
+      parentId: 'bar-local',
+      children: [],
+    });
+    api.bookmarks.getTree.mockResolvedValue(data);
+    await reorderBookmarkFolder('first', 'folder', true);
+    expect(api.bookmarks.move).toHaveBeenLastCalledWith('first', {
+      parentId: 'bar-local',
+      index: 4,
+    });
+    await reorderBookmarkFolder('folder', 'first', false);
+    expect(api.bookmarks.move).toHaveBeenLastCalledWith('folder', {
+      parentId: 'bar-local',
+      index: 0,
+    });
+  });
+
+  it('文件夹排序拒绝跨级、只读、锁定和含锁定子目录的来源', async () => {
+    await expect(reorderBookmarkFolder('sub', 'folder', false)).rejects.toThrow(
+      'bookmarks.invalidMove',
+    );
+    await expect(reorderBookmarkFolder('managed', 'folder', true)).rejects.toThrow(
+      'bookmarks.readOnly',
+    );
+    api.storage.local.get.mockResolvedValue({ [BOOKMARK_LOCKS_KEY]: ['sub'] });
+    await expect(reorderBookmarkFolder('folder', 'managed', true)).rejects.toThrow(
+      'bookmarks.invalidMove',
+    );
+    api.storage.local.get.mockResolvedValue({ [BOOKMARK_LOCKS_KEY]: ['folder'] });
+    await expect(reorderBookmarkFolder('folder', 'managed', true)).rejects.toThrow(
+      'bookmarks.locked',
+    );
+    expect(api.bookmarks.move).not.toHaveBeenCalled();
+  });
+
   it('指定落点也不能绕过目标锁定和策略只读权限', async () => {
     api.storage.local.get.mockResolvedValue({ [BOOKMARK_LOCKS_KEY]: ['folder'] });
     await expect(moveBookmark('a', 'folder', 0)).rejects.toThrow('bookmarks.invalidMove');
@@ -378,7 +420,29 @@ describe('本机书签文件夹锁', () => {
     expect(api.bookmarks.update).not.toHaveBeenCalled();
   });
 
-  it('本机锁变更会刷新，其他存储变化不会误刷新书签树', () => {
+  it('书签星标独立保存在扩展内，重新加载和取消均不改原生顺序', async () => {
+    const saved = { [BOOKMARK_LOCKS_KEY]: ['folder'], [BOOKMARK_STARS_KEY]: ['sub'] };
+    api.storage.local.get.mockResolvedValue(saved);
+    await setBookmarkFolderStarred('folder', true);
+    expect(api.storage.local.set).toHaveBeenLastCalledWith({
+      [BOOKMARK_STARS_KEY]: ['sub', 'folder'],
+    });
+    api.storage.local.get.mockResolvedValue({
+      ...saved,
+      ...api.storage.local.set.mock.lastCall![0],
+    });
+    const model = await getBookmarkModel();
+    expect(model.starred.has('folder')).toBe(true);
+    expect(model.ownLocks.has('folder')).toBe(true);
+    await setBookmarkFolderStarred('folder', false);
+    expect(api.storage.local.set).toHaveBeenLastCalledWith({
+      [BOOKMARK_STARS_KEY]: ['sub'],
+    });
+    expect(api.bookmarks.move).not.toHaveBeenCalled();
+    expect(api.bookmarks.update).not.toHaveBeenCalled();
+  });
+
+  it('本机锁或星标变更会刷新，其他存储变化不会误刷新书签树', () => {
     const changed = vi.fn();
     const unsubscribe = subscribeBookmarks(changed);
     const callback = api.storage.onChanged.addListener.mock.calls[0][0];
@@ -386,6 +450,8 @@ describe('本机书签文件夹锁', () => {
     expect(changed).not.toHaveBeenCalled();
     callback({ [BOOKMARK_LOCKS_KEY]: { newValue: ['folder'] } }, 'local');
     expect(changed).toHaveBeenCalledTimes(1);
+    callback({ [BOOKMARK_STARS_KEY]: { newValue: ['folder'] } }, 'local');
+    expect(changed).toHaveBeenCalledTimes(2);
     unsubscribe();
     expect(api.storage.onChanged.removeListener).toHaveBeenCalledWith(callback);
   });

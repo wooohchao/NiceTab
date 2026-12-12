@@ -35,6 +35,7 @@ import {
 
 import EditInput from '../components/EditInput';
 import GroupHeading from '../components/GroupHeading';
+import type { GroupReorder } from '../components/groupDrag';
 import WorkbenchIcon from '../components/WorkbenchIcon';
 import CardDropGrid from '../components/CardDropGrid';
 
@@ -72,6 +73,7 @@ const { CONFIRM_BEFORE_DELETING_TABS, CONFIRM_BEFORE_DELETING_GROUPS } =
 type TabGroupProps = GroupItem & {
   tagId?: string;
   tagLocked?: boolean;
+  reorder?: GroupReorder;
   canDrag?: boolean;
   canDrop?: boolean;
   allowGroupActions?: GroupActionName[];
@@ -107,6 +109,7 @@ function TabGroup({
   selected,
   allowGroupActions = defaultGroupActions,
   allowTabActions = defaultTabActions,
+  reorder,
   canDrag = true,
   canDrop = true,
   view = 'grid',
@@ -538,8 +541,7 @@ function TabGroup({
           <GroupHeading
             className="group-header select-none"
             name={groupName || UNNAMED_GROUP}
-            locked={isLocked}
-            starred={isStarred}
+            reorder={reorder}
             collapsed={collapsed}
             onToggle={() => setCollapsed(value => !value)}
             onOpen={openOption && !openOption.disabled ? () => onRestore?.() : undefined}

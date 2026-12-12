@@ -3,6 +3,8 @@ const zhTW = {
   'bookmarks.folderNamePlaceholder': '例如：設計靈感',
   'bookmarks.createFolder': '建立資料夾',
   'bookmarks.folderName': '資料夾名稱',
+  'bookmarks.starFolder': '為資料夾加星號',
+  'bookmarks.unstarFolder': '取消星號',
   'bookmarks.lockFolder': '鎖定資料夾',
   'bookmarks.unlockFolder': '解鎖資料夾',
   'bookmarks.locked': '已鎖定',

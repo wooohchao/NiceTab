@@ -640,38 +640,7 @@ export default class TabListUtils {
   }
   // 切换标签组星标状态
   async toggleTabGroupStarred(tagId: Key, groupId: Key, isStarred: boolean) {
-    const tagList = await this.getTagList();
-    for (let tag of tagList) {
-      if (tag.tagId === tagId) {
-        let gIndex = 0,
-          group = tag.groupList?.[0];
-        for (let index = 0; index < tag.groupList.length; index++) {
-          const g = tag.groupList?.[index];
-          if (g?.groupId === groupId) {
-            g.isStarred = isStarred;
-            gIndex = index;
-            group = { ...g };
-            break;
-          }
-        }
-
-        tag.groupList.splice(gIndex, 1);
-
-        if (isStarred) {
-          tag.groupList.unshift(group);
-        } else {
-          const unstarredIndex = tag.groupList.findIndex(g => !g.isStarred);
-          tag.groupList.splice(
-            unstarredIndex > -1 ? unstarredIndex : tag.groupList.length,
-            0,
-            group,
-          );
-        }
-        break;
-      }
-    }
-
-    await this.setTagList(tagList);
+    await this.updateTabGroup({ tagId, groupId, data: { isStarred } });
   }
   // 标签组去重
   async tabGroupDedup(tagId: Key, groupId: Key) {
@@ -839,28 +808,10 @@ export default class TabListUtils {
   ) {
     const tagList = await this.getTagList();
     if (sourceTagId === targetTagId) {
-      const moveDirection = sourceIndex > targetIndex ? 'up' : 'down';
-      for (let tag of tagList) {
-        if (tag.tagId === sourceTagId) {
-          const tmp = tag.groupList?.[sourceIndex];
-          if (!tmp) break;
-          if (moveDirection === 'up') {
-            const targetGroup = tag.groupList?.[targetIndex];
-            if (targetGroup.isStarred) {
-              tmp.isStarred = true;
-            }
-            tag.groupList?.splice(sourceIndex, 1);
-            tag.groupList?.splice(targetIndex, 0, tmp);
-          } else {
-            const prevTargetGroup = tag.groupList?.[targetIndex - 1];
-            if (!prevTargetGroup?.isStarred) {
-              tmp.isStarred = false;
-            }
-            tag.groupList?.splice(targetIndex, 0, tmp);
-            tag.groupList?.splice(sourceIndex, 1);
-          }
-        }
-      }
+      const groups = tagList.find(tag => tag.tagId === sourceTagId)?.groupList;
+      if (!groups?.[sourceIndex]) return;
+      const [group] = groups.splice(sourceIndex, 1);
+      groups.splice(targetIndex > sourceIndex ? targetIndex - 1 : targetIndex, 0, group);
     } else {
       let tmp = null,
         sourceTagIndex = 0,
@@ -952,7 +903,11 @@ export default class TabListUtils {
       const prevGroup = groupList[index - 1];
       const nextGroup = groupList[index];
       const moved = { ...group };
-      // 与单个拖拽保持一致：按落点相邻标签组的星标状态修正
+      // 同分类排序只改位置，跨分类移动沿用原有的星标规则。
+      if (targetTag.groupList.includes(group)) {
+        groupList.splice(index, 0, group);
+        return;
+      }
       if (nextGroup?.isStarred) {
         moved.isStarred = true;
       } else if (index > 0 && !prevGroup?.isStarred) {
@@ -984,10 +939,6 @@ export default class TabListUtils {
         prevTag.groupList.push(group);
         tag.groupList.splice(groupIndex, 1);
       } else {
-        const prevGroup = tag?.groupList?.[groupIndex - 1];
-        if (prevGroup?.isStarred) {
-          group.isStarred = true;
-        }
         tag.groupList.splice(groupIndex, 1);
         tag.groupList.splice(groupIndex - 1, 0, group);
       }
@@ -1002,10 +953,6 @@ export default class TabListUtils {
         nextTag.groupList.unshift(group);
         tag.groupList.splice(groupIndex, 1);
       } else {
-        const nextGroup = tag?.groupList?.[groupIndex + 1];
-        if (!nextGroup?.isStarred) {
-          group.isStarred = false;
-        }
         tag.groupList.splice(groupIndex + 2, 0, group);
         tag.groupList.splice(groupIndex, 1);
       }

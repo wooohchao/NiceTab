@@ -3,6 +3,8 @@ const enUS = {
   'bookmarks.folderNamePlaceholder': 'e.g. Design inspiration',
   'bookmarks.createFolder': 'Create Folder',
   'bookmarks.folderName': 'Folder Name',
+  'bookmarks.starFolder': 'Star folder',
+  'bookmarks.unstarFolder': 'Unstar folder',
   'bookmarks.lockFolder': 'Lock folder',
   'bookmarks.unlockFolder': 'Unlock folder',
   'bookmarks.locked': 'Locked',
