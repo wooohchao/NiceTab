@@ -93,6 +93,8 @@ The toolbar extension icon no longer shows a tab-count badge, including after re
 
 Choose **Entire site** (scheme, host, and port), **This page** (the complete URL including query and hash), or **Custom pattern** (`*` is the only wildcard, for example `https://example.com/news/*`). Page rules take precedence over custom rules, then site rules; the most recently saved custom rule wins. Editing within one scope replaces that rule, while changing scope creates another rule. **Manage saved rules** also lists rules that do not match the current page. Deleting the active rule reveals the next inherited rule; the default returns when none remain.
 
+Scroll through all 658 icons. Search, category, upload and random selection controls stay at the top. Random selection uses only the current results.
+
 Built-in symbols, random choice, and uploads stay as a preview until **Save icon**. Cancel does not save. Uploads accept PNG, JPEG, WebP, GIF first frame, and ICO up to 2 MB and normalize to a 64px PNG; SVG and HTML are rejected. Rules and images stay local and are excluded from Gist/WebDAV sync. They reapply after page refresh, reopening, and extension reload. Protected browser/store pages and pages whose policies block the image are unsupported; failed application reports an error and rolls back the attempted rule change without weakening policies or reloading the page.
 
 Left-click the extension icon to open the `Popup Panel`. It includes the following modules: **Extension Info**, **Go To**, **Actions**, **Theme**, and **Opened Tabs**.
@@ -108,11 +110,10 @@ Left-click the extension icon to open the `Popup Panel`. It includes the followi
   - Global Search
   - Hibernate Other Tabs
   - Start Sync
-- **Theme**: Switch theme colors
 - **Opened Tabs**: Displays currently opened browser tabs and native browser tab groups. You can close, hibernate, or switch to tabs directly from this panel.
 
 **Notes**:
-- v2.8.4: Added compact mode toggle button.
+- v2.8.4: Added compact mode toggle button. The development build uses a single compact layout without the expand button or popup theme picker.
 - By default, left-clicking the extension icon opens the `Popup Panel`. You can configure it in [Management Dashboard - Preferences](#management-dashboard---preferences) to send all tabs directly (OneTab-style).
 - Hibernation reduces memory usage without closing tabs. When switching to a hibernated tab, it will be reactivated.
 

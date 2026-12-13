@@ -1,4 +1,13 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { browser, type Tabs } from 'wxt/browser';
 import { ThemeProvider } from 'styled-components';
 import { Alert, Button, Empty, Input, Switch, theme } from 'antd';
@@ -6,12 +15,11 @@ import type { InputRef } from 'antd';
 import {
   CloseOutlined,
   CoffeeOutlined,
-  CompressOutlined,
-  ExpandOutlined,
   GithubOutlined,
   HomeOutlined,
   KeyOutlined,
   PictureOutlined,
+  PushpinOutlined,
   ReadOutlined,
   ReloadOutlined,
   SearchOutlined,
@@ -38,11 +46,8 @@ import {
   TAB_EVENTS,
 } from '~/entrypoints/common/constants';
 import type { PopupModuleNames } from '~/entrypoints/types';
-import ColorList from '~/entrypoints/common/components/ColorList';
-import useThemeColors from '~/entrypoints/common/hooks/themeColors';
 import { GlobalStyle } from '~/entrypoints/common/style/Common.styled';
 import Brand from '~/entrypoints/common/components/Brand';
-import SiteIconEditor from '~/entrypoints/common/components/SiteIconEditor';
 import WorkbenchBackButton from '~/entrypoints/common/components/WorkbenchBackButton';
 import { canCustomizePageUrl } from '~/entrypoints/common/siteIcons';
 import { initFaviconApiData } from '~/entrypoints/common/utils/favicon';
@@ -51,6 +56,10 @@ import { type TabActions } from './TabItem';
 import { StyledContainer } from './App.styled';
 import '~/assets/css/reset.css';
 import '~/assets/css/index.css';
+
+const SiteIconEditor = lazy(
+  () => import('~/entrypoints/common/components/SiteIconEditor'),
+);
 
 initFaviconApiData();
 
@@ -66,7 +75,6 @@ export default function App() {
   const { token } = theme.useToken();
   const context = useContext(GlobalContext);
   const { $fmt } = useIntlUtls();
-  const { THEME_COLORS } = useThemeColors();
   const [tabs, setTabs] = useState<Tabs.Tab[]>([]);
   const [groups, setGroups] = useState<GroupListItem[]>([]);
   const [activeTab, setActiveTab] = useState<Tabs.Tab | null>(null);
@@ -74,7 +82,6 @@ export default function App() {
   const [sendMenus, setSendMenus] = useState<
     { id?: string | number; title?: string; enabled?: boolean }[]
   >([]);
-  const [isCompact, setIsCompact] = useState(true);
   const [showPinned, setShowPinned] = useState(false);
   const [iconTarget, setIconTarget] = useState<Tabs.Tab | null>(null);
   const [collecting, setCollecting] = useState(false);
@@ -95,7 +102,6 @@ export default function App() {
       setModules(
         settings[ENUM_SETTINGS_PROPS.POPUP_MODULE_DISPLAYS] || POPUP_MODULE_NAMES,
       );
-      setIsCompact(popupState?.isCompact ?? true);
       setShowPinned(!!popupState?.isShowPinnedTabs);
       setActiveTab(allTabs.find(tab => tab.active) || null);
       const visible = allTabs.filter(tab => tab.id !== admin.tab?.id);
@@ -172,17 +178,6 @@ export default function App() {
     try {
       await stateUtils.setStateByModule('popup', { isShowPinnedTabs: checked });
       setShowPinned(checked);
-    } catch {
-      setError(
-        $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.actions') } }),
-      );
-    }
-  };
-  const toggleCompact = async () => {
-    setError('');
-    try {
-      await stateUtils.setStateByModule('popup', { isCompact: !isCompact });
-      setIsCompact(!isCompact);
     } catch {
       setError(
         $fmt({ id: 'common.actionFailed', values: { action: $fmt('common.actions') } }),
@@ -303,20 +298,21 @@ export default function App() {
 
   useEffect(() => {
     document.body.classList.add('popup-root-page');
-    document.body.classList.toggle('popup-wide', !isCompact);
     document.body.dataset.theme = context.themeTypeConfig.type;
-    return () => document.body.classList.remove('popup-root-page', 'popup-wide');
-  }, [context.themeTypeConfig.type, isCompact]);
+    return () => document.body.classList.remove('popup-root-page');
+  }, [context.themeTypeConfig.type]);
 
   return (
     <ThemeProvider theme={{ ...context.themeTypeConfig, ...token }}>
       <StyledContainer
         id="toolbar-popup-root"
-        className={`popup-container popup-surface ${isCompact ? 'compact' : 'popup-wide'}`}
+        className="popup-container popup-surface compact"
       >
         <GlobalStyle />
         {iconTarget ? (
-          <SiteIconEditor target={iconTarget} onClose={() => setIconTarget(null)} />
+          <Suspense fallback={null}>
+            <SiteIconEditor target={iconTarget} onClose={() => setIconTarget(null)} />
+          </Suspense>
         ) : (
           <>
             <header className="popup-header">
@@ -335,16 +331,6 @@ export default function App() {
                 </>
               )}
               <div className="popup-header-actions">
-                {!collecting && (
-                  <Button
-                    className="popup-icon-button"
-                    type="text"
-                    icon={isCompact ? <ExpandOutlined /> : <CompressOutlined />}
-                    title={$fmt(isCompact ? 'common.expand' : 'common.collapse')}
-                    aria-label={$fmt(isCompact ? 'common.expand' : 'common.collapse')}
-                    onClick={toggleCompact}
-                  />
-                )}
                 <Button
                   className="popup-icon-button"
                   type="text"
@@ -432,19 +418,29 @@ export default function App() {
                         />
                       </div>
                     )}
-                    <div className="popup-options">
-                      <label className="popup-pinned-toggle">
-                        <span>{$fmt('home.displayPinnedTabs')}</span>
-                        <Switch checked={showPinned} onChange={setPinned} size="small" />
-                      </label>
-                      <small className="popup-tab-total">
-                        {$fmt({
-                          id: 'workspace.popupTabCount',
-                          values: {
-                            count: tabs.filter(tab => showPinned || !tab.pinned).length,
-                          },
-                        })}
-                      </small>
+                    <div className="popup-options-wrap">
+                      <div className="popup-options">
+                        <label className="popup-pinned-toggle">
+                          <PushpinOutlined
+                            className="popup-leading-icon"
+                            aria-hidden="true"
+                          />
+                          <span>{$fmt('home.displayPinnedTabs')}</span>
+                          <Switch
+                            checked={showPinned}
+                            onChange={setPinned}
+                            size="small"
+                          />
+                        </label>
+                        <small className="popup-tab-total">
+                          {$fmt({
+                            id: 'workspace.popupTabCount',
+                            values: {
+                              count: tabs.filter(tab => showPinned || !tab.pinned).length,
+                            },
+                          })}
+                        </small>
+                      </div>
                     </div>
                     <div className="block-opened-tabs popup-list">
                       {visibleGroups.length ? (
@@ -477,21 +473,6 @@ export default function App() {
                     </div>
                   </>
                 )}
-                {!isCompact && modules.includes('theme') && (
-                  <div className="popup-theme">
-                    <ColorList
-                      colors={THEME_COLORS}
-                      activeKey={context.colorName}
-                      onItemClick={item => {
-                        context.setThemeData({ colorName: item.key });
-                        sendRuntimeMessage({
-                          msgType: 'setPrimaryColor',
-                          data: { colorName: item.key },
-                        });
-                      }}
-                    />
-                  </div>
-                )}
                 <footer className="popup-bottom">
                   <button
                     type="button"
@@ -502,6 +483,7 @@ export default function App() {
                     }
                     onClick={() => jump('/home')}
                   >
+                    <HomeOutlined className="popup-leading-icon" aria-hidden="true" />
                     {$fmt('workspace.popupOpenWorkbench')}
                   </button>
                   <Button

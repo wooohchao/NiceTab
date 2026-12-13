@@ -1,6 +1,18 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { normalizeUploadedIcon } from '../siteIconImages';
+import { BUILTIN_ICONS, normalizeUploadedIcon } from '../siteIconImages';
+import { isSiteIconImage } from '../siteIcons';
+
+it('内置图标均为可直接保存的独立 64px PNG', () => {
+  expect(BUILTIN_ICONS).toHaveLength(658);
+  expect(new Set(BUILTIN_ICONS.map(item => item.value)).size).toBe(BUILTIN_ICONS.length);
+  for (const { value: icon } of BUILTIN_ICONS) {
+    expect(isSiteIconImage(icon)).toBe(true);
+    const png = atob(icon.split(',')[1]);
+    expect(png.slice(16, 24)).toBe('\x00\x00\x00\x40\x00\x00\x00\x40');
+  }
+});
+
 const drawImage = vi.fn();
 beforeEach(() => {
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:icon');

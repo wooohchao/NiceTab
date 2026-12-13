@@ -8,6 +8,8 @@ For the most detailed and up-to-date release notes, see [GitHub Releases](https:
 
 ## Unreleased (local development build)
 
+- Browse 658 bundled Catppuccin Latte site icons in a continuous scrolling grid with pinned filters. Filter by category, search by name or pick a random match. Previously saved icons are unchanged.
+- The development build uses a single compact layout without the expand button or popup theme picker.
 - Drag a folder icon to preview a group moving into place as adjacent groups slide aside. Sidebar icons show locks, stars, or a lock with a gold star. Hover or use keyboard focus to reveal shortcuts without changing group or folder order. Bookmark stars are stored locally in the extension. Fixed the staging area arrow contrast and hover alignment.
 
 - Group actions expand and collapse smoothly alongside the cards. Wide views include button labels, while narrow views keep the icons. Reduced motion skips the transition.

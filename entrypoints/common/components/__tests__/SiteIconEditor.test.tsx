@@ -14,11 +14,6 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('wxt/browser', () => ({ browser: { tabs: { get: api.getTab } } }));
 vi.mock('../Favicon', () => ({ default: () => <span /> }));
-vi.mock('~/entrypoints/common/siteIconImages', () => ({
-  BUILTIN_ICON_SYMBOLS: ['★', '♥'],
-  createBuiltinIcon: (index: number) => `data:image/png;base64,icon${index}`,
-  normalizeUploadedIcon: vi.fn(),
-}));
 vi.mock('~/entrypoints/common/siteIcons', () => ({
   canCustomizePageUrl: (url: string) => url.startsWith('https://'),
   getSiteIconState: api.get,
@@ -55,7 +50,7 @@ const mount = (close = vi.fn()) =>
 it('取消预选的图标不写规则', async () => {
   const close = vi.fn();
   mount(close);
-  fireEvent.click(await screen.findByRole('button', { name: 'Icon 1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'favicon' }));
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(close).toHaveBeenCalledTimes(1);
   expect(api.save).not.toHaveBeenCalled();
@@ -70,7 +65,8 @@ it.each([
 ])('保存失败 %s 仍保留目标和选择，重试成功；不会改用活动页', async (code, errorText) => {
   api.save.mockRejectedValueOnce(new Error(code)).mockResolvedValueOnce({ rules: [] });
   mount();
-  fireEvent.click(screen.getByRole('button', { name: 'Icon 2' }));
+  const preset = screen.getByRole('button', { name: 'rocket' });
+  fireEvent.click(preset);
   await waitFor(() =>
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Save icon' }).disabled,
@@ -84,7 +80,7 @@ it.each([
     expectedUrl: target.url,
     scope: 'page',
     pattern: target.url,
-    iconDataUrl: 'data:image/png;base64,icon1',
+    iconDataUrl: preset.querySelector('img')?.getAttribute('src'),
   });
   fireEvent.click(screen.getByRole('button', { name: 'Save icon' }));
   await screen.findByText('Icon saved');
@@ -224,7 +220,7 @@ it('可以直接删除当前URL未命中的保存规则，保留其他规则', a
 
 it('恢复未保存的图标仅清除选择，不写入或删除已保存规则', async () => {
   mount();
-  fireEvent.click(screen.getByRole('button', { name: 'Icon 1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'favicon' }));
   const restore = screen.getByRole<HTMLButtonElement>('button', {
     name: 'Delete current rule / restore default',
   });
@@ -235,8 +231,41 @@ it('恢复未保存的图标仅清除选择，不写入或删除已保存规则'
     screen.getByRole<HTMLButtonElement>('button', { name: 'Save icon' }).disabled,
   ).toBe(true);
   expect(
-    screen.getByRole('button', { name: 'Icon 1' }).getAttribute('aria-pressed'),
+    screen.getByRole('button', { name: 'favicon' }).getAttribute('aria-pressed'),
   ).toBe('false');
   expect(api.save).not.toHaveBeenCalled();
   expect(api.remove).not.toHaveBeenCalled();
+});
+
+it('全部图标可连续浏览，分类和搜索回到顶部，随机选择仅使用匹配图标', async () => {
+  const { container } = mount();
+  const grid = container.querySelector<HTMLElement>('.builtin-icon-grid')!;
+  expect(grid.querySelectorAll('.builtin-icon')).toHaveLength(658);
+  const body = container.querySelector<HTMLElement>('.icon-editor-body')!;
+  body.scrollTop = 400;
+  vi.spyOn(grid.parentElement!, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, -240, 400, 4200),
+  );
+  const search = screen.getByLabelText('Search icons');
+  fireEvent.change(search, { target: { value: '火箭' } });
+  expect(body.scrollTop).toBe(160);
+  const random = screen.getByRole<HTMLButtonElement>('button', { name: 'Random icon' });
+  const toolbar = search.closest('.catalog-filters');
+  expect(toolbar?.contains(random)).toBe(true);
+  const upload = screen.getByRole('button', { name: 'Upload image' });
+  expect(toolbar?.contains(upload)).toBe(true);
+  const file = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const chooseFile = vi.spyOn(file, 'click').mockImplementation(() => {});
+  fireEvent.click(upload);
+  expect(chooseFile).toHaveBeenCalledOnce();
+  fireEvent.click(random);
+  expect(screen.getByTitle('rocket').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.change(screen.getByLabelText('Icon category'), {
+    target: { value: 'folders' },
+  });
+  expect(random.disabled).toBe(true);
+  fireEvent.change(search, { target: { value: 'AnDroid' } });
+  expect(screen.getByTitle('folder-android')).toBeTruthy();
+  expect(screen.queryByTitle('folder-android-open')).toBeNull();
+  expect(api.save).not.toHaveBeenCalled();
 });

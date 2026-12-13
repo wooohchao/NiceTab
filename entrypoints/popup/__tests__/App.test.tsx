@@ -86,7 +86,7 @@ vi.mock('~/entrypoints/common/storage', () => ({
     getSettings: async () => ({ popupModuleDisplays: state.modules }),
   },
   stateUtils: {
-    getState: async () => ({ isCompact: true, isShowPinnedTabs: false }),
+    getState: async () => ({ isCompact: false, isShowPinnedTabs: false }),
     setStateByModule: state.setState,
   },
 }));
@@ -143,6 +143,14 @@ const mount = () =>
     </IntlProvider>,
   );
 
+it('即使曾保存展开模式，弹出面板也只显示普通布局和一个关闭操作', async () => {
+  const { container } = mount();
+  await screen.findByRole('button', { name: 'Other target' });
+  expect(container.querySelector('.popup-wide')).toBeNull();
+  expect(container.querySelectorAll('.popup-header-actions button')).toHaveLength(1);
+  expect(container.querySelector('.popup-header-actions .anticon-close')).toBeTruthy();
+});
+
 it('本地搜索按名称/网址筛选，固定页开关写入原偏好并展示原页面', async () => {
   mount();
   await screen.findByRole('button', { name: 'Other target' });
@@ -164,13 +172,13 @@ it('行图标指定被点页面；顶部入口仍指定活动页面，均不激�
   await screen.findByRole('button', { name: 'Other target' });
   const row = view.container.querySelector('[data-tab-id="42"]') as HTMLElement;
   fireEvent.click(within(row).getByRole('button', { name: 'Change icon' }));
-  expect(screen.getByText('Editor target 42')).toBeTruthy();
+  expect(await screen.findByText('Editor target 42')).toBeTruthy();
   expect(state.highlight).not.toHaveBeenCalled();
   view.unmount();
   mount();
   await screen.findByRole('button', { name: 'Other target' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Change icon' })[0]);
-  expect(screen.getByText('Editor target 10')).toBeTruthy();
+  expect(await screen.findByText('Editor target 10')).toBeTruthy();
 });
 
 it('收集子页继续使用原发送入口；关闭失败显示错误且不先移除标签', async () => {

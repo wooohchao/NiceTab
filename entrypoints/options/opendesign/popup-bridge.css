@@ -1,7 +1,6 @@
 /* Chrome sizes action popups from content; viewport-based sizes feed back into
    the initial tiny viewport and keep the document clipped. */
 body.popup-root-page { --action-popup-width: 464px; width: var(--action-popup-width); max-width: none; height: 600px; }
-body.popup-root-page.popup-wide { --action-popup-width: 560px; }
 body.popup-root-page #toolbar-popup-root { width: 100%; max-width: none; height: 600px; max-height: 600px; }
 body.popup-root-page #root { width: 100%; min-height: 0; }
 body.popup-root-page .popup-surface { font-family: inherit; }
@@ -9,7 +8,10 @@ body.popup-root-page .popup-list { overflow: auto; min-height: 0; }
 body.popup-root-page .popup-tab .popup-tab-main { width: 100%; min-width: 0; font: inherit; color: inherit; text-align: left; }
 body.popup-root-page .popup-tab .favicon-box { margin: 0; flex: none; }
 body.popup-root-page .popup-tab-name { width: auto; min-width: 0; }
-body.popup-root-page .popup-row-actions .anticon { font-size: var(--secondary-icon); }
+body.popup-root-page .popup-row-actions .anticon,
+body.popup-root-page #toolbar-popup-root :is(.popup-header-actions, .popup-bottom > button:last-child) .anticon {
+  font-size: var(--secondary-icon);
+}
 body.popup-root-page .popup-group.collapsed > .tab-list { display: none; }
 
 
@@ -22,18 +24,97 @@ body.popup-root-page .popup-tab > .popup-row-actions { grid-column: 3; grid-row:
 /* A Chrome popup is narrow by construction; keep the approved editor's three scopes. */
 body.popup-root-page #toolbar-popup-root .site-icon-editor .icon-scopes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 body.popup-root-page #toolbar-popup-root .site-icon-editor :is(.popup-header, .icon-editor-body, .icon-editor-footer) { padding-inline: 24px; }
-body.popup-root-page #toolbar-popup-root .site-icon-editor .icon-editor-body { padding-block: 20px; }
+body.popup-root-page #toolbar-popup-root .site-icon-editor .icon-editor-body { padding-block: 0 12px; }
+body.popup-root-page #toolbar-popup-root .site-icon-editor :is(.popup-header, .icon-editor-footer) { min-height: 56px; padding-block: 8px; }
+body.popup-root-page #toolbar-popup-root .site-icon-editor .icon-scope { min-height: 30px; padding: 4px; }
+body.popup-root-page #toolbar-popup-root .site-icon-editor .catalog-title h3 { margin: 0; }
 
-/* Once the editor is opened, fit its footer to the popup's available height. */
-body.popup-root-page:has(.site-icon-editor),
-body.popup-root-page #toolbar-popup-root:has(.site-icon-editor) { height: min(600px, 100dvh); }
+/* Preserve Chrome's initial content sizing; fit the footer once the popup has room. */
+@media (min-height: 350px) and (max-height: 599px) {
+  body.popup-root-page,
+  body.popup-root-page #toolbar-popup-root { height: 100dvh; }
+}
 
-/* Header Back and group folders share the same leading icon rail. */
+/* Group and tab labels share a leading inset. */
 body.popup-root-page #toolbar-popup-root { --popup-group-inset: 12px; }
 body.popup-root-page #toolbar-popup-root .popup-group-heading { padding-inline-start: var(--popup-group-inset); }
-body.popup-root-page #toolbar-popup-root .popup-header:has(> .workbench-back) {
-  display: grid;
-  grid-template-columns: var(--popup-leading-size) minmax(0, 1fr) auto;
-  padding-inline-start: calc(var(--ui-popup-padding) + 1px + var(--popup-group-inset));
+/* Reserve the same native scrollbar space as the tab list. */
+body.popup-root-page #toolbar-popup-root.popup-surface > :is(.popup-header, .popup-toolbar, .popup-options-wrap, .popup-bottom) {
+  flex-shrink: 0;
+  overflow: hidden;
 }
-body.popup-root-page #toolbar-popup-root .popup-header > .workbench-back { justify-self: center; }
+body.popup-root-page #toolbar-popup-root.popup-surface > .popup-header {
+  /* Align the icons with the toolbar edges while retaining 32px hit targets. */
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  padding-inline: calc(var(--ui-popup-padding) - (32px - var(--secondary-icon)) / 2);
+}
+body.popup-root-page #toolbar-popup-root.popup-surface > .popup-header > .workbench-back {
+  font-size: var(--secondary-icon);
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-toolbar {
+  padding-inline: var(--ui-popup-padding);
+  padding-bottom: 10px;
+  border-bottom: 0;
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-list {
+  padding-inline: var(--ui-popup-padding);
+}
+
+/* Align the pinned toggle and workbench action with group and tab labels. */
+body.popup-root-page #toolbar-popup-root.popup-surface :is(.popup-options, .popup-bottom) {
+  padding-inline: calc(var(--ui-popup-padding) + 1px + var(--popup-group-inset)) var(--ui-popup-padding);
+  min-height: 52px;
+  padding-block: 8px;
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-options {
+  margin: 0 var(--ui-popup-padding) 10px;
+  padding-inline: var(--popup-group-inset);
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--secondary-soft);
+}
+body.popup-root-page #toolbar-popup-root.popup-surface :is(.popup-pinned-toggle, .popup-bottom > button:first-child) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--popup-leading-gap);
+  padding: 0;
+  color: var(--text);
+  line-height: 24px;
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-leading-icon {
+  width: var(--popup-leading-size);
+  flex: none;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--purple);
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-tab-total {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--purple-soft);
+  color: var(--purple);
+  line-height: 22px;
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-bottom > button:first-child {
+  flex: 1;
+  min-height: 36px;
+  font-weight: 500;
+  color: var(--purple);
+  border-radius: 8px;
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-bottom > button:last-child {
+  /* Keep the gear centered 25px from the edge, like the row close buttons. */
+  width: 50px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--muted);
+}
+body.popup-root-page #toolbar-popup-root.popup-surface .popup-bottom > button:hover {
+  background: var(--purple-soft);
+  color: var(--purple);
+}

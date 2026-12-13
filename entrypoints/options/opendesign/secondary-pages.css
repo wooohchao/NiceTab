@@ -552,8 +552,8 @@ body[data-page]:not([data-page="home"]) #details-drawer .drawer-tab small { font
 :is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) :is(.icon-target strong,.icon-editor-section h3,.icon-scope,.icon-custom-pattern,.icon-selection>span) { font-size: var(--secondary-small); }
 :is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) :is(.icon-target small,.icon-pattern,.icon-upload-hint) { font-size: var(--secondary-caption); color: var(--muted); }
 :is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .icon-editor-section h3 { margin-bottom: 12px; }
-:is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .builtin-icon-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; }
-:is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .builtin-icon { padding: 8px; border-color: var(--line); background: var(--secondary-ground); border-radius: var(--secondary-radius); }
+:is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .builtin-icon-grid { grid-template-columns: repeat(8,minmax(0,1fr)); gap: 6px; }
+:is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .builtin-icon { padding: 3px; border-color: var(--line); background: var(--secondary-ground); border-radius: var(--secondary-radius); }
 :is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .icon-scope { min-height: 40px; padding: 8px; }
 :is(.popup-root-page,body[data-page]:not([data-page="home"]) #extension-popup) .icon-editor-footer { padding: 16px 24px; gap: 8px; background: var(--secondary-ground); }
 @media (hover:hover) {

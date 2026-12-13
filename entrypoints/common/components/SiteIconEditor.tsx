@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Input } from 'antd';
+import {
+  AppstoreOutlined,
+  DownOutlined,
+  LinkOutlined,
+  ProfileOutlined,
+} from '@ant-design/icons';
 import { browser, type Tabs } from 'wxt/browser';
 import { useIntlUtls } from '~/entrypoints/common/hooks/global';
 import {
@@ -14,8 +20,8 @@ import {
   type SiteIconRule,
 } from '~/entrypoints/common/siteIcons';
 import {
-  BUILTIN_ICON_SYMBOLS,
-  createBuiltinIcon,
+  BUILTIN_ICONS,
+  ICON_CATEGORIES,
   normalizeUploadedIcon,
 } from '~/entrypoints/common/siteIconImages';
 import Favicon from './Favicon';
@@ -37,13 +43,23 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const gridRef = useRef<HTMLDivElement>(null);
+  const terms = query
+    .trim()
+    .toLowerCase()
+    .split(/[\s_-]+/);
+  const filtered = BUILTIN_ICONS.filter(
+    item =>
+      (category === 'all' ||
+        category === item.category ||
+        (category === 'common' && item.common)) &&
+      terms.every(term => item.search.includes(term)),
+  );
   const uploadRef = useRef<HTMLInputElement>(null);
   const expectedUrl = target.url || '';
   const supported = canCustomizePageUrl(expectedUrl) && target.id !== undefined;
-  const builtins = useMemo(
-    () => BUILTIN_ICON_SYMBOLS.map((_, index) => createBuiltinIcon(index)),
-    [],
-  );
   const matchingRule = getMatchingIconRule(rules, expectedUrl);
   const currentPattern =
     scope === 'custom'
@@ -62,6 +78,33 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
       [{ id: 'preview', scope, pattern: currentPattern, iconDataUrl: icon }],
       expectedUrl,
     );
+
+  const resetCatalog = () => {
+    const grid = gridRef.current;
+    const body = grid?.closest('.icon-editor-body');
+    const section = grid?.parentElement;
+    if (body && section) {
+      const offset =
+        section.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      if (offset < 0) body.scrollTop += offset;
+    }
+  };
+
+  const revealIcon = (index: number) => {
+    requestAnimationFrame(() => {
+      const item = gridRef.current?.children[index];
+      if (item) item.scrollIntoView({ block: 'nearest' });
+      else resetCatalog();
+    });
+  };
+
+  const showSavedIcon = (value: string) => {
+    const index = BUILTIN_ICONS.findIndex(item => item.value === value);
+    setQuery('');
+    setCategory('all');
+    revealIcon(index);
+    setIcon(value);
+  };
 
   const errorMessage = (reason: unknown) => {
     const code = reason instanceof Error ? reason.message : '';
@@ -142,7 +185,7 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
       if (removeRule) {
         if (editingRule?.id === removeRule.id) {
           setEditingRule(null);
-          setIcon(next?.iconDataUrl || '');
+          showSavedIcon(next?.iconDataUrl || '');
         }
       } else {
         setEditingRule(
@@ -212,7 +255,9 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
           </div>
           <div className="target-text">
             <strong title={target.title}>{target.title || expectedUrl}</strong>
-            <small title={expectedUrl}>{expectedUrl}</small>
+            <small title={expectedUrl}>
+              {supported && scope !== 'custom' ? currentPattern : expectedUrl}
+            </small>
           </div>
         </div>
         {!supported ? (
@@ -220,8 +265,11 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
         ) : (
           <>
             <section className="icon-editor-section">
-              <h3>{$fmt('siteIcons.scope')}</h3>
-              <div className="icon-scopes">
+              <div
+                className="icon-scopes"
+                role="group"
+                aria-label={$fmt('siteIcons.scope')}
+              >
                 {(['site', 'page', 'custom'] as const).map(value => (
                   <button
                     key={value}
@@ -235,8 +283,9 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
                   </button>
                 ))}
               </div>
-              {scope === 'custom' ? (
+              {scope === 'custom' && (
                 <div className="scope-pattern">
+                  <LinkOutlined className="editor-leading" aria-hidden="true" />
                   <Input
                     className="icon-custom-pattern"
                     aria-label={$fmt('siteIcons.pattern')}
@@ -245,7 +294,7 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
                     disabled={busy}
                   />
                   <div className="hint">{$fmt('siteIcons.example')}</div>
-                  <div className="match-state">
+                  <div className="match-state" data-matched={matches}>
                     {$fmt(
                       !validPattern
                         ? 'siteIcons.invalidPattern'
@@ -255,106 +304,13 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
                     )}
                   </div>
                 </div>
-              ) : (
-                <div className="icon-pattern" title={currentPattern}>
-                  {currentPattern}
-                </div>
               )}
-            </section>
-            <section className="icon-editor-section">
-              <h3>{$fmt('siteIcons.choose')}</h3>
-              <div className="builtin-icon-grid">
-                {builtins.map((value, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    disabled={busy}
-                    className="builtin-icon"
-                    aria-label={$fmt({
-                      id: 'siteIcons.builtinLabel',
-                      values: { number: index + 1 },
-                    })}
-                    aria-pressed={icon === value}
-                    onClick={() => {
-                      setIcon(value);
-                      setNotice('');
-                    }}
-                  >
-                    <img src={value} alt="" />
-                  </button>
-                ))}
-              </div>
-              <div className="icon-file-actions">
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => uploadRef.current?.click()}
-                  disabled={busy}
-                >
-                  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 16V3m-4 4 4-4 4 4M4 15v6h16v-6" />
-                  </svg>
-                  {$fmt('siteIcons.upload')}
-                </button>
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => {
-                    setIcon(builtins[Math.floor(Math.random() * builtins.length)]);
-                    setNotice('');
-                  }}
-                  disabled={busy}
-                >
-                  {$fmt('siteIcons.random')}
-                </button>
-              </div>
-              <input
-                ref={uploadRef}
-                hidden
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico"
-                onChange={async event => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (!file) return;
-                  setError('');
-                  try {
-                    setIcon(await normalizeUploadedIcon(file));
-                    setNotice('');
-                  } catch (reason) {
-                    setError(errorMessage(reason));
-                  }
-                }}
-              />
-              <small className="icon-upload-hint">{$fmt('siteIcons.uploadHint')}</small>
-              <div className="icon-selection">
-                {icon && <img src={icon} alt="" />}
-                <span>
-                  {$fmt(
-                    icon
-                      ? 'siteIcons.selectedIcon'
-                      : matchingRule
-                        ? 'siteIcons.currentRule'
-                        : 'siteIcons.noRule',
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="text-button"
-                  aria-label={$fmt('siteIcons.restore')}
-                  disabled={(!matchingRule && !icon) || !ready || busy}
-                  onClick={() => {
-                    if (matchingRule) persist(matchingRule);
-                    else setIcon('');
-                  }}
-                >
-                  {$fmt('siteIcons.restoreDefault')}
-                </button>
-              </div>
             </section>
             <details className="saved-rules">
               <summary>
+                <ProfileOutlined className="editor-leading" aria-hidden="true" />
                 {$fmt({ id: 'siteIcons.manageRules', values: { count: rules.length } })}
+                <DownOutlined className="rules-chevron" aria-hidden="true" />
               </summary>
               {matchingRule && (
                 <p className="hint">
@@ -387,7 +343,7 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
                       setEditingRule(rule);
                       setScope(rule.scope);
                       setPattern(rule.pattern);
-                      setIcon(rule.iconDataUrl);
+                      showSavedIcon(rule.iconDataUrl);
                       setNotice('');
                       setError('');
                     }}
@@ -415,12 +371,148 @@ export default function SiteIconEditor({ target, onClose }: SiteIconEditorProps)
                 {$fmt('siteIcons.localOnly')}
               </p>
             </details>
+            <section className="icon-editor-section">
+              <div className="catalog-title">
+                <h3>
+                  <AppstoreOutlined className="editor-leading" aria-hidden="true" />
+                  {$fmt('siteIcons.choose')}{' '}
+                  <small aria-live="polite">{filtered.length}</small>
+                </h3>
+                <input
+                  ref={uploadRef}
+                  hidden
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico"
+                  onChange={async event => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    setError('');
+                    try {
+                      setIcon(await normalizeUploadedIcon(file));
+                      setNotice('');
+                    } catch (reason) {
+                      setError(errorMessage(reason));
+                    }
+                  }}
+                />
+              </div>
+              <div className="catalog-filters">
+                <Input
+                  allowClear
+                  disabled={busy}
+                  value={query}
+                  placeholder={$fmt('siteIcons.search')}
+                  aria-label={$fmt('siteIcons.search')}
+                  onChange={event => {
+                    setQuery(event.target.value);
+                    resetCatalog();
+                  }}
+                />
+                <select
+                  aria-label={$fmt('siteIcons.category')}
+                  disabled={busy}
+                  value={category}
+                  onChange={event => {
+                    setCategory(event.target.value);
+                    resetCatalog();
+                  }}
+                >
+                  {ICON_CATEGORIES.map(key => (
+                    <option key={key} value={key}>
+                      {$fmt(`siteIcons.${key}`)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="catalog-action"
+                  aria-label={$fmt('siteIcons.upload')}
+                  title={[$fmt('siteIcons.upload'), $fmt('siteIcons.uploadHint')].join(
+                    '\n',
+                  )}
+                  onClick={() => uploadRef.current?.click()}
+                  disabled={busy}
+                >
+                  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 16V3m-4 4 4-4 4 4M4 15v6h16v-6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="catalog-action"
+                  aria-label={$fmt('siteIcons.random')}
+                  title={$fmt('siteIcons.random')}
+                  onClick={() => {
+                    const index = Math.floor(Math.random() * filtered.length);
+                    revealIcon(index);
+                    setIcon(filtered[index].value);
+                    setNotice('');
+                  }}
+                  disabled={busy || !filtered.length}
+                >
+                  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-3.5m4-5C15.5 7.5 17 6 19 6h2m-4-4 4 4-4 4" />
+                  </svg>
+                </button>
+              </div>
+              <div className="builtin-icon-grid" ref={gridRef}>
+                {!filtered.length && (
+                  <span className="catalog-empty" role="status">
+                    {$fmt('siteIcons.empty')}
+                  </span>
+                )}
+                {filtered.map(({ name, value }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    disabled={busy}
+                    className="builtin-icon"
+                    title={name}
+                    aria-label={name}
+                    aria-pressed={icon === value}
+                    onClick={() => {
+                      setIcon(value);
+                      setNotice('');
+                    }}
+                  >
+                    <img loading="lazy" src={value} alt="" />
+                  </button>
+                ))}
+              </div>
+            </section>
           </>
         )}
-        {error && <Alert type="error" message={error} />}
-        {notice && <Alert type="success" message={notice} />}
       </div>
+      {error && <Alert type="error" message={error} />}
+      {notice && <Alert type="success" message={notice} />}
       <div className="icon-editor-footer">
+        {supported && (
+          <div className="icon-selection">
+            {icon && <img src={icon} alt="" />}
+            <span>
+              {$fmt(
+                icon
+                  ? 'siteIcons.selectedIcon'
+                  : matchingRule
+                    ? 'siteIcons.currentRule'
+                    : 'siteIcons.noRule',
+              )}
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              aria-label={$fmt('siteIcons.restore')}
+              disabled={(!matchingRule && !icon) || !ready || busy}
+              onClick={() => {
+                if (matchingRule) persist(matchingRule);
+                else setIcon('');
+              }}
+            >
+              {$fmt('siteIcons.restoreDefault')}
+            </button>
+          </div>
+        )}
         <Button
           className="button secondary"
           autoInsertSpace={false}

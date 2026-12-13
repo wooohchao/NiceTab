@@ -26,9 +26,6 @@ export const StyledContainer = styled.div<{ theme: StyledThemeProps }>`
     font-family: Lexend, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.6;
-    &.popup-wide {
-      width: 560px;
-    }
     .popup-header {
       display: flex;
       align-items: center;
@@ -115,14 +112,6 @@ export const StyledContainer = styled.div<{ theme: StyledThemeProps }>`
       font-size: 12px;
       line-height: 16px;
     }
-    &.popup-wide .popup-tool {
-      flex-direction: row;
-      justify-content: flex-start;
-      height: 40px;
-      min-height: 40px;
-      gap: 8px;
-      padding: 8px 12px;
-    }
     .popup-tool:hover:not(:disabled),
     .nicetab-btn:hover:not(:disabled),
     .popup-bottom > button:hover {
@@ -179,11 +168,21 @@ export const StyledContainer = styled.div<{ theme: StyledThemeProps }>`
       min-height: 0;
       padding: 0 16px 16px;
       overflow-y: auto;
-      scrollbar-gutter: stable;
-      scrollbar-width: auto;
       scrollbar-color: auto;
     }
-    .block-opened-tabs::-webkit-scrollbar {
+    .block-opened-tabs,
+    & > .popup-header,
+    .popup-toolbar,
+    .popup-options-wrap,
+    .popup-bottom {
+      scrollbar-gutter: stable;
+      scrollbar-width: auto;
+    }
+    .block-opened-tabs::-webkit-scrollbar,
+    & > .popup-header::-webkit-scrollbar,
+    .popup-toolbar::-webkit-scrollbar,
+    .popup-options-wrap::-webkit-scrollbar,
+    .popup-bottom::-webkit-scrollbar {
       width: 11px !important;
     }
     .block-opened-tabs::-webkit-scrollbar-track {
@@ -224,10 +223,6 @@ export const StyledContainer = styled.div<{ theme: StyledThemeProps }>`
     .popup-bottom .nicetab-btn {
       background: transparent;
       border-color: transparent;
-    }
-    .popup-theme {
-      flex-shrink: 0;
-      padding: 8px 16px;
     }
     .popup-error {
       flex-shrink: 0;

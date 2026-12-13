@@ -51,6 +51,7 @@ Comprehensive user guide | <a href="./GUIDE.md">woootab User Guide</a>
 
 ### General Features
 
+- Browse Catppuccin Latte icons by category or name in the popup and apply one to a site or a single page.
 - Supports sending all tabs, all tabs (all windows), currect tab group, current tabs, other tabs, left-side tabs, and right-side tabs in just one click.
 - Supports sending native browser tab groups into woootab, and re-open them as native tab groups in your browser.
 - Supports browser command shortcuts (open the woootab-Admin-Page, send all tabs, send the current tab, etc.).
